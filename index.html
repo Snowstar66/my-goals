@@ -9,9 +9,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mina mål">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mina-mal-stats" content="1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <title>Mina mål</title>
 <meta name="claude:search" content="Enkel räknare för vardagsvanor på mobilen. Tryck på en stor knapp för att registrera träning, bastubad, hundpromenad eller egna saker, ändra tid och typ vid behov, och se statistik per vecka, månad, kvartal och år med staplar och aktivitetskalender. Liknar en habit tracker.">
 <style>
@@ -395,6 +398,22 @@ function backupDue(){
   return !(now<Number(lsGet(SNOOZE_KEY))||0);
 }
 function backupDays(){const ref=Number(lsGet(BK_KEY))||Number(lsGet(SINCE_KEY))||Date.now();return Math.floor((Date.now()-ref)/864e5);}
+const NOTICE_KEY='raknaren.notice';
+let notice=null,noticeChecked=0;
+function checkNotice(force){
+  try{
+    if(!window.fetch||!/^https?:$/.test(location.protocol))return;
+    if(!force&&Date.now()-noticeChecked<30*60*1000)return;
+    noticeChecked=Date.now();
+    fetch('notice.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+      let n=null;
+      if(j&&typeof j.id==='string'&&j.id&&typeof j.text==='string'&&j.text.trim()&&lsGet(NOTICE_KEY)!==j.id&&!(j.until&&Date.now()>Date.parse(j.until)))
+        n={id:j.id,text:j.text.trim().slice(0,600),link:(typeof j.link==='string'&&/^https:\/\//.test(j.link))?j.link:''};
+      const changed=JSON.stringify(n)!==JSON.stringify(notice);notice=n;
+      if(changed&&ui.tab==='registrera')render();
+    }).catch(()=>{});
+  }catch(e){}
+}
 const WELCOME_KEY='raknaren.welcome';
 function welcomeSeen(){try{return localStorage.getItem(WELCOME_KEY)==='1';}catch(e){return false;}}
 function welcomeDone(){try{localStorage.setItem(WELCOME_KEY,'1');}catch(e){}}
@@ -571,7 +590,8 @@ function homeView(){
     </div>`;}).join('');
   const last=S.entries.slice().sort((a,b)=>b.ts-a.ts).filter(e=>trk(e.t)&&e.ts>=t1-7*864e5&&e.ts<t1);
   const bkBanner=backupDue()?`<div class="banner welcome warn"><b>Dags för säkerhetskopia</b><span>${Number(lsGet(BK_KEY))?`Det är ${backupDays()} dagar sedan du senast tog en säkerhetskopia.`:`Du har inte tagit någon säkerhetskopia än.`} Din data finns bara på den här telefonen och försvinner om webbdatan rensas eller du byter telefon.</span><div class="wact"><button data-act="bk-go">Säkerhetskopiera nu</button><button data-act="bk-snooze">Påminn om en vecka</button></div></div>`:'';
-  const welcome=bkBanner+((!welcomeSeen()&&!S.entries.length)?`<div class="banner welcome"><b>Välkommen till ${esc(appName)}</b><span>Tryck på plusknappen på ett kort för att registrera. Tryck på ⋯ för eget datum eller typ. Mål blir gröna, gränser blir röda.</span><div class="wact"><button data-act="welcome-help">Läs hjälpen</button><button data-act="welcome-close">Stäng</button></div></div>`:'');
+  const noticeBanner=notice?`<div class="banner welcome"><b>Meddelande</b><span>${esc(notice.text)}</span><div class="wact">${notice.link?`<a class="linkbtn" style="padding:0;min-height:44px;display:inline-flex;align-items:center" href="${esc(notice.link)}" target="_blank" rel="noopener">Läs mer</a>`:''}<button data-act="notice-close">Uppfattat</button></div></div>`:'';
+  const welcome=noticeBanner+bkBanner+((!welcomeSeen()&&!S.entries.length)?`<div class="banner welcome"><b>Välkommen till ${esc(appName)}</b><span>Tryck på plusknappen på ett kort för att registrera. Tryck på ⋯ för eget datum eller typ. Mål blir gröna, gränser blir röda.</span><div class="wact"><button data-act="welcome-help">Läs hjälpen</button><button data-act="welcome-close">Stäng</button></div></div>`:'');
   return welcome+`<div class="tiles">${tiles}</div>
     <div class="h2row"><div class="h2">Senaste 7 dagarna</div>${last.length?`<button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
     ${last.length?(()=>{let h='',cur='';for(const e of last){const k=dkey(new Date(e.ts));if(k!==cur){if(cur)h+='</div>';cur=k;h+=`<div class="dayh">${esc(dayLabel(new Date(e.ts)))}</div><div class="list">`;}h+=rowHTML(e,true);}return h+'</div>';})():`<div class="list"><div class="empty">Inget registrerat de senaste 7 dagarna. Tryck på en ruta ovan.</div></div>`}`;
@@ -980,7 +1000,7 @@ function settingsView(){
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
       <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
       <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Överst kan du döpa om hela appen.</p></div></details>
-      <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Appen skickar <b>ingenting</b> till någon server, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
+      <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Det du registrerar och ställer in <b>skickas aldrig någonstans</b>, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>${document.querySelector('meta[name="mina-mal-stats"]')?'Besök räknas anonymt (antal besökare och sidvisningar, utan cookies), så att den som driver appen kan se ungefär hur många som använder den. Inget av det du registrerar ingår. ':''}Appen kontrollerar också om det finns ett meddelande från den som driver den, till exempel om appen ska flyttas eller läggas ner. Då hämtas bara en liten textfil, och inget om dig skickas med.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
       <details class="important" open><summary>⚠ Viktigt: din data kan försvinna</summary><div class="hbody"><div class="hnote"><b>Ta en säkerhetskopia då och då.</b>Datan finns bara i webbläsarens lagring på den här telefonen. Det finns ingen molnkopia.</div><p><b>Det här raderar allt:</b> att rensa webbplatsdata eller cookies (på iPhone heter knappen "Rensa historik och webbplatsdata"), att avinstallera appen och att byta telefon. Att bara rensa listan över besökta sidor räcker oftast inte, men man kan inte alltid se skillnaden, så var försiktig.</p><p><b>iPhone:</b> Safari kan rensa lagringen för en webbplats som du inte har öppnat på ungefär en vecka. Lägg därför appen på hemskärmen, så är risken mindre.</p><p><b>Hemskärmen:</b> appen på hemskärmen har normalt egen lagring, skild från Safari. Det du registrerat i Safari följer alltså inte med. Flytta det med en säkerhetskopia.</p><p><b>Så gör du:</b> gå till Inställningar och tryck på Dela eller spara fil. Välj Mail och skicka till dig själv, eller spara i Filer. Du kan också kopiera texten och spara den i anteckningar. På en ny telefon klistrar du in den eller väljer filen under Importera.</p><p>Lägg appen på hemskärmen: på iPhone Dela, sedan Lägg till på hemskärmen. På Android menyn i Chrome, sedan Installera app.</p></div></details>
     </div>
     <div class="h2">Övrigt</div>
@@ -1151,6 +1171,7 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case 'tab':setTab(b.dataset.tab);break;
+    case 'notice-close':if(notice)lsSet(NOTICE_KEY,notice.id);notice=null;render();break;
     case 'welcome-close':welcomeDone();render();break;
     case 'welcome-help':welcomeDone();setTab('installningar');setTimeout(()=>{const h=document.getElementById('hjalp');if(h){if(h.scrollIntoView)h.scrollIntoView({block:'start'});const f=document.querySelector('.help details');if(f)f.open=true;}},30);break;
     case 'quick':quickAdd(id);break;
@@ -1251,7 +1272,8 @@ document.addEventListener('change',ev=>{
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sh)closeSheet();});
 window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==ui.tab){ui.tab=h;render();}}catch(e){}});
 
-applyTheme();applyName();S=load();save();render();
+applyTheme();applyName();S=load();save();render();checkNotice(true);
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkNotice(false);});}catch(e){}
 
 /* PWA: offline-cache och beständig lagring */
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
