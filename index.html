@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mina mål">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Mina mål</title>
+<meta name="claude:search" content="Enkel räknare för vardagsvanor på mobilen. Tryck på en stor knapp för att registrera träning, bastubad, hundpromenad eller egna saker, ändra tid och typ vid behov, och se statistik per vecka, månad, kvartal och år med staplar och aktivitetskalender. Liknar en habit tracker.">
+<style>
+/* Layout: så nära iOS som möjligt. Platta vita kort på grå grupperad bakgrund, en accentfärg, färgade ikonrundlar med vita eller svarta linjeikoner, standardflikrad. */
+:root{
+  color-scheme:light;
+  --bg:#f2f2f7; --surface:#ffffff; --surface2:#f2f2f7; --ink:#000000; --ink2:#6c6c70;
+  --line:rgba(60,60,67,.2); --hair:transparent; --grid:#e5e5ea; --axis:#c7c7cc; --cell0:#e9e9ee; --chev:#c7c7cc;
+  --fill:rgba(118,118,128,.12); --seg-sel:#ffffff; --bar:rgba(249,249,249,.82);
+  --ok:#248a3d; --ok-ink:#ffffff; --warn:#9a5b00; --gmix:#000000; --btn:#007aff; --btn-ink:#ffffff; --accent-text:#0066cc; --danger:#d70015;
+  --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17; --c7:#6a4ce2; --c8:#ec4647;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e; --ink:#ffffff; --ink2:#98989f;
+    --line:rgba(84,84,88,.65); --grid:#303030; --axis:#48484a; --cell0:#2c2c2e; --chev:#48484a;
+    --fill:rgba(118,118,128,.24); --seg-sel:#636366; --bar:rgba(29,29,31,.82);
+    --ok:#30d158; --ok-ink:#0b0b0b; --warn:#ff9f0a; --gmix:#ffffff; --btn:#0a84ff; --btn-ink:#ffffff; --accent-text:#409cff; --danger:#ff453a;
+    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e; --ink:#ffffff; --ink2:#98989f;
+  --line:rgba(84,84,88,.65); --grid:#303030; --axis:#48484a; --cell0:#2c2c2e; --chev:#48484a;
+  --fill:rgba(118,118,128,.24); --seg-sel:#636366; --bar:rgba(29,29,31,.82);
+  --ok:#30d158; --ok-ink:#0b0b0b; --warn:#ff9f0a; --gmix:#ffffff; --btn:#0a84ff; --btn-ink:#ffffff; --accent-text:#409cff; --danger:#ff453a;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+}
+/* Glyffens färg på färgad ikonrunda: vit där kontrasten räcker (ljust läge), annars svart */
+[data-c]{--pi:#0b0b0b}
+:root:not([data-theme="dark"]) [data-c="1"],:root:not([data-theme="dark"]) [data-c="6"],:root:not([data-theme="dark"]) [data-c="7"],:root:not([data-theme="dark"]) [data-c="8"]{--pi:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-c]{--pi:#0b0b0b}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--btn) 60%,transparent);outline-offset:2px;border-radius:10px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:20px 0 10px}
+.top .date{font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.02em}
+.top h1{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.iconbtn{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--fill);flex:none}
+.iconbtn::before{content:"";position:absolute;inset:-4px}
+.iconbtn svg{width:20px;height:20px;stroke:var(--accent-text);fill:none;stroke-width:1.8}
+.banner{background:var(--surface);border-radius:16px;padding:10px 16px;font-size:15px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.banner.warn{box-shadow:inset 0 0 0 1px var(--danger)}
+.banner button{white-space:nowrap;font-weight:600;color:var(--accent-text);padding:8px 0;min-height:44px}
+/* Startvy */
+.tiles{display:grid;grid-template-columns:1fr;gap:12px}
+.tile{position:relative;background:var(--surface);border-radius:16px;transition:transform .15s ease}
+.tile:active{transform:scale(.97)}
+.tile.pop{animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(.96)}100%{transform:scale(1)}}
+.tile-main{display:grid;width:100%;padding:14px 16px;align-content:start;border-radius:16px}
+.ib,.tile .ico{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 18%,var(--surface));color:color-mix(in srgb,var(--tc) 70%,var(--gmix));flex:none}
+.ib svg,.ico svg{width:18px;height:18px}
+.gl{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.em{font-size:17px;line-height:1}
+.thead{display:flex;align-items:center;gap:10px;padding-right:44px}
+.tile .name{font-weight:600;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tile .big{font:600 34px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.tile .big.ok{color:var(--ok)}
+.tile .big.warn{color:var(--warn)}
+.tile .big.bad{color:var(--danger)}
+.tile.warn1{background:color-mix(in srgb,var(--warn) 7%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 50%,transparent)}
+.tile.warn2{background:color-mix(in srgb,var(--warn) 12%,var(--surface));box-shadow:inset 0 0 0 2px var(--warn)}
+.tile.bad{background:color-mix(in srgb,var(--danger) 10%,var(--surface));box-shadow:inset 0 0 0 2px var(--danger)}
+.tile.warn1 .s1,.tile.warn2 .s1{color:var(--warn);font-weight:600}
+.tile.bad .s1{color:var(--danger);font-weight:600}
+.tile.bad .pb{background:var(--danger);color:#fff}
+.pb .sk{font-size:30px;line-height:1;font-weight:900;-webkit-text-stroke:.6px currentColor;transform:translateY(-1px)}
+.tile.bad .name::after{content:'\2620\FE0E';margin-left:8px;color:var(--danger);font-size:22px;font-weight:900;vertical-align:-1px}
+.wd i.bad{background:var(--danger)}
+.tile .bigl{font-size:13px;color:var(--ink2);align-self:flex-end;padding-bottom:6px}
+.wk{display:flex;gap:6px;margin-left:auto;margin-right:10px}
+.wd{display:grid;justify-items:center;gap:4px}
+.wd i{display:block;width:14px;height:14px;border-radius:50%;background:var(--cell0)}
+.wd i.on{background:var(--tc)}
+.wd i.td{outline:2px solid var(--ink2);outline-offset:2px}
+.wd em{font-style:normal;font-size:11px;font-weight:500;line-height:1;color:var(--ink2)}
+.wd em.td{color:var(--ink);font-weight:700}
+.tile .sub{font-size:13px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .nrow+.sub{margin-top:6px}
+.plus{width:40px;height:40px;flex:none}
+.plus .pb{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--ink)}
+.plus .pb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tile.full{background:color-mix(in srgb,var(--ok) 9%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 55%,transparent)}
+.tile.full .pb{background:var(--ok);color:var(--ok-ink)}
+.tile.full .s1{color:var(--ok);font-weight:600}
+.tile .more{position:absolute;right:6px;top:8px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink2);font-size:22px;letter-spacing:1px;text-align:center}
+.h2{font-size:13px;font-weight:400;color:var(--ink2);text-transform:uppercase;letter-spacing:.02em;margin:26px 0 7px 16px}
+.list{background:var(--surface);border-radius:16px;overflow:hidden}
+.row{position:relative;display:flex;align-items:center;width:100%;min-height:56px}
+.row+.row::before{content:"";position:absolute;top:0;left:58px;right:0;height:.5px;background:var(--line)}
+.row .rbody{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;min-height:56px;text-align:left}
+.row .rbody::after{content:"›";color:var(--chev);font-size:26px;line-height:1}
+.rdel{flex:none;margin-left:12px;width:30px;height:30px;border-radius:50%;background:var(--danger);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;padding-bottom:3px;position:relative}
+.rdel::before{content:"";position:absolute;inset:-8px}
+.h2row{display:flex;align-items:center;justify-content:space-between;margin:20px 0 0}
+.h2row .h2{margin:0 0 0 16px}
+.linkbtn{font-size:17px;color:var(--accent-text);min-height:44px;padding:0 4px 0 16px;font-weight:500}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--tc)}
+.row .main{flex:1;min-width:0}
+.row .t1{font-size:17px;font-weight:500}
+.row .t2{font-size:15px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .when{font-size:15px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dayh{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--ink2);margin:20px 0 6px 16px}
+/* Flikar */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs .in{display:flex;width:100%;max-width:560px}
+.tabs button{flex:1;display:grid;justify-items:center;gap:2px;padding:4px;min-height:50px;font-size:10px;font-weight:500;color:var(--ink2);text-align:center}
+.tabs button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{color:var(--btn)}
+.tabs button[aria-current="page"] svg{stroke-width:2.1}
+/* Statistik */
+.seg-ctl{display:flex;background:var(--fill);border-radius:9px;padding:2px}
+.seg-ctl button{flex:1;text-align:center;padding:6px 2px;border-radius:7px;font-size:14px;min-height:36px}
+.seg-ctl button[aria-pressed="true"]{background:var(--seg-sel);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.navr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px}
+.navr .lbl{font-weight:600;text-align:center;flex:1}
+.navr button{width:36px;height:36px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:24px;line-height:1;color:var(--accent-text);padding-bottom:3px}
+.navr button:disabled{opacity:.3;cursor:default}
+.note{font-size:13px;color:var(--ink2);text-align:center;margin:0 0 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:0 14px;min-height:40px;border-radius:20px;background:var(--fill);font-size:15px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);font-weight:600}
+.chip .dot{width:9px;height:9px}
+.chip[aria-pressed="true"] .dot{box-shadow:0 0 0 2px var(--btn-ink)}
+.card{background:var(--surface);border-radius:16px;padding:16px;margin-top:12px}
+.card h3{font-size:17px;font-weight:600}
+.card .sub{font-size:13px;color:var(--ink2);margin:2px 0 10px}
+.stiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.st{background:var(--surface);border-radius:16px;padding:12px 14px}
+.st .k{font-size:13px;color:var(--ink2)}
+.st .k::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc,var(--axis));margin-right:6px}
+.st .v{font:600 32px/1.1 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;margin-top:2px}
+.st .d{font-size:12.5px;color:var(--ink2);margin-top:2px}
+/* Staplar */
+.plot{display:flex;border-bottom:1px solid var(--axis);background:linear-gradient(to bottom,var(--grid) 1px,transparent 1px) 0 16px/100% var(--gh,75px) repeat-y}
+.col{flex:1;min-width:0;padding:0 1.5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-radius:6px;min-height:44px}
+.plot .col .val{font-size:11px;color:var(--ink2);height:16px;line-height:16px;font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:30px}
+.seg{display:block;min-height:3px}
+.seg:last-child{border-radius:4px 4px 0 0}
+.labs{display:flex}
+.labs span{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--ink2);padding-top:4px;overflow:hidden;white-space:nowrap}
+.labs span.cur{color:var(--ink);font-weight:700}
+.col.on .stack{outline:2px solid var(--ink);outline-offset:1px;border-radius:5px 5px 0 0}
+.info{font-size:14px;min-height:20px;margin-top:8px;color:var(--ink)}
+.info.hint{color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--tc)}
+.hb{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:8px 10px;align-items:center}
+.hb .n{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.hb .tr{height:14px;background:var(--cell0);border-radius:0 4px 4px 0}
+.hb .tr b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--tc)}
+.hb .c{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat{overflow-x:auto;padding-bottom:6px}
+.heat .in{position:relative;padding-top:16px;width:max-content}
+.heat .ml{position:absolute;top:0;font-size:11px;color:var(--ink2)}
+.hg{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;grid-auto-columns:11px;gap:2px}
+.hg .cell{width:11px;height:11px;border-radius:3px;background:var(--cell0);padding:0}
+.hg .cell.on{outline:2px solid var(--ink);outline-offset:1px}
+.hg .pad{width:11px;height:11px}
+/* Terminalpanel för statistiken */
+.term{--up:var(--ok);--dn:var(--danger);--cy:var(--btn)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.fl{color:var(--ink2)}.cy{color:var(--cy)}
+.term .card{padding:14px}
+.term .card h3{font:600 12px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
+.term .card .sub{font-size:12px}
+.term .navr .lbl{font-size:14px;letter-spacing:.02em}
+.tape{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-top:6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.tape::-webkit-scrollbar{display:none}
+.tk{flex:none;scroll-snap-align:start;min-width:116px;background:var(--surface);border-radius:12px;padding:9px 11px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}
+.tk[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--cy)}
+.tk .sym{font:700 12px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;color:var(--ink)}
+.tk .spk{width:100%;max-width:56px;height:18px;justify-self:end}
+.tk .tv{font-size:20px;font-weight:600}
+.tk .tc{font-size:12px;justify-self:end}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--surface);border-radius:12px;padding:10px 12px}
+.kpi .k{font:600 10.5px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.kpi .v{font-size:23px;font-weight:600;margin-top:4px;line-height:1.15}
+.kpi .d{font-size:11.5px;margin-top:3px}
+.svgc{display:block;width:100%;height:auto;margin-top:6px;touch-action:pan-y}
+.svgc .g{stroke:var(--grid);stroke-width:1}
+.svgc .yl,.svgc .xl,.svgc .lab{font:10px ui-monospace,"SF Mono",Menlo,monospace;fill:var(--ink2)}
+.svgc .lab{fill:var(--ink)}
+.sigrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font:700 12px ui-monospace,"SF Mono",Menlo,monospace;background:color-mix(in srgb,currentColor 16%,transparent)}
+.ptab{display:grid;gap:0;margin-top:4px}
+.pr{display:grid;grid-template-columns:1.25fr .55fr 1.05fr .55fr 1.3fr;gap:6px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.pr.ph{border-top:0;color:var(--ink2);font:600 10.5px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.07em;text-transform:uppercase;padding:2px 0 6px}
+.pr em{font-style:normal;color:var(--ink2);font-size:11px}
+.pr>span:last-child{text-align:right;font-size:11.5px}
+/* Knappar, formulär, inställningar */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:14px;background:var(--btn);color:var(--btn-ink);font-weight:600;text-align:center}
+.btn.ghost{background:color-mix(in srgb,var(--btn) 14%,transparent);color:var(--accent-text)}
+.btn.danger{background:color-mix(in srgb,var(--danger) 13%,transparent);color:var(--danger)}
+.btn.full{width:100%}
+.ed{background:var(--surface);border-radius:16px;padding:14px 16px 16px;margin-bottom:12px}
+.ed input[type=text],.ed input[type=number],.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],textarea{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:var(--surface2)}
+.sheet input[type=text],.sheet input[type=date],.sheet input[type=time]{background:var(--surface)}
+.ed .ico-in{width:60px;flex:none;text-align:center;font-size:22px}
+.ed .r1{display:flex;gap:8px;align-items:flex-end}
+.ed label,.sheet label,.lbl2{display:block;font-size:13px;color:var(--ink2);margin:14px 0 6px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.sw button{width:44px;height:44px;border-radius:50%;background:var(--sc);position:relative}
+.sw .ip{background:var(--fill);color:var(--ink);display:grid;place-items:center;border-radius:12px}
+.sw .ip svg{width:22px;height:22px}
+.sw .ip[aria-pressed="true"]{background:var(--tc);color:var(--pi,#0b0b0b)}
+.sw .ip[aria-pressed="true"]::after{display:none}
+.sw button[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--ink2)}
+.mini{width:50px;height:50px;border-radius:14px;background:var(--fill);display:grid;place-items:center;flex:none;font-size:20px;color:var(--accent-text)}
+.mini:disabled{opacity:.3}
+textarea{padding:10px 12px;min-height:110px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.acts .btn{flex:1;min-width:140px}
+.empty{padding:28px 16px;text-align:center;color:var(--ink2)}
+.warnbox{box-shadow:inset 0 0 0 1px var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface));border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+/* Kalender */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dh{text-align:center;font-size:12px;color:var(--ink2);padding:4px 0}
+.cd{position:relative;min-height:56px;border-radius:12px;background:var(--surface);display:flex;flex-direction:column;align-items:center;padding:5px 2px;gap:3px;text-align:center}
+.cd .n{font-size:15px;font-variant-numeric:tabular-nums;min-width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.cd.today .n{background:var(--btn);color:var(--btn-ink);font-weight:600}
+.cd.on{box-shadow:inset 0 0 0 2px var(--btn)}
+.cd.fut{opacity:.4;cursor:default}
+.cd.pad{visibility:hidden}
+.cd .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:42px}
+.cd .dots i{width:7px;height:7px;border-radius:50%}
+.cd .ov{position:absolute;top:1px;right:4px;font-size:12px;color:var(--danger)}
+/* Ark och toast */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:16px 16px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));max-height:94%;display:flex;flex-direction:column;overflow:hidden;max-width:560px;margin:0 auto}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.sheet-foot{flex:none;margin-top:6px}
+.sheet-foot.acts{margin-top:6px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--axis);margin:0 auto 4px}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.sheet-h h2{font-size:17px;font-weight:600;text-align:center;flex:1}
+.txtbtn{color:var(--accent-text);min-width:72px;min-height:44px}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+.tchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.tchips::-webkit-scrollbar{display:none}
+.card .tchips{flex-wrap:wrap;overflow:visible}
+.sheet .tchips .chip{background:var(--surface)}
+.sheet .tchips .chip[aria-pressed="true"]{background:var(--btn)}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:30;max-width:536px;margin:0 auto;background:rgba(44,44,46,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#fff;border-radius:16px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:2px;font-size:15px}
+.toast span{flex:1;min-width:0;padding:8px 0}
+.toast button{min-height:44px;padding:0 12px;font-weight:600;color:#64b5ff;white-space:nowrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><div class="date" id="today"></div><h1 id="ttl">Mina mål</h1></div>
+    <button class="iconbtn" data-act="tab" data-tab="installningar" aria-label="Inställningar">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <div id="storewarn" class="banner warn" hidden>Den här webbläsaren tillåter inte lagring. Det du registrerar försvinner när sidan stängs. Kopiera en säkerhetskopia under Inställningar.</div>
+  <main id="view"></main>
+</div>
+<nav class="tabs" aria-label="Huvudmeny"><div class="in">
+  <button data-act="tab" data-tab="registrera"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Registrera</button>
+  <button data-act="tab" data-tab="statistik"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
+  <button data-act="tab" data-tab="logg"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Logg</button>
+</div></nav>
+<div id="toast" class="toast" role="status" hidden></div>
+<div id="sheet-root"></div>
+
+<script>
+'use strict';
+const KEY='raknaren.v1';
+const MON=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const MONS=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+const DOW=['Mån','Tis','Ons','Tors','Fre','Lör','Sön'];
+const DOWL=['måndag','tisdag','onsdag','torsdag','fredag','lördag','söndag'];
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const dowIdx=d=>(d.getDay()+6)%7;
+const monday=d=>addDays(sod(d),-dowIdx(d));
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dayOrd=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+const fmtTime=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const shortDate=d=>d.getDate()+' '+MONS[d.getMonth()];
+function isoWeek(d){
+  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7)+3);
+  const fy=new Date(Date.UTC(t.getUTCFullYear(),0,4));
+  return 1+Math.round(((t-fy)/864e5-3+((fy.getUTCDay()+6)%7))/7);
+}
+function lvl(n,max){if(!(max>0))return 0;if(n>max)return 3;if(n===max)return 2;return(n>=1&&max-n<=Math.max(1,Math.floor(max*.25)))?1:0;}
+const SK='\u2620\uFE0E';
+function warnMsgs(t,tn,wn){
+  if(t.kind!=='limit')return [];
+  const out=[],P=['','⚠ ','⚠ ',SK+' '];
+  const dl=lvl(tn,t.max),wl=lvl(wn,t.wmax);
+  if(dl)out.push(P[dl]+['','Nära dagsgränsen','Dagsgränsen nådd','Över dagsgränsen'][dl]+` (${tn}/${t.max})`);
+  if(wl)out.push(P[wl]+['','Nära veckogränsen','Veckogränsen nådd','Över veckogränsen'][wl]+` (${wn}/${t.wmax})`);
+  return out;
+}
+function weekCountFor(tid,dk,exceptId){const [y,m,d]=dk.split('-').map(Number),ms=monday(new Date(y,m-1,d)),me=addDays(ms,7);let n=0;for(const e of S.entries)if(e.t===tid&&e.id!==exceptId&&e.ts>=+ms&&e.ts<+me)n++;return n;}
+function blockReason(t){
+  const n=dayCount(t.id,dkey(new Date()));
+  if(t.max>0&&n>=t.max)return t.kind==='limit'?`du har redan nått dagsgränsen (${n} av max ${t.max})`:`redan registrerad ${n} ${n===1?'gång':'gånger'} idag (mål ${t.max})`;
+  if(t.kind==='limit'&&t.wmax>0){const w=weekCountFor(t.id,dkey(new Date()));if(w>=t.wmax)return `du har redan nått veckogränsen (${w} av max ${t.wmax})`;}
+  return null;
+}
+function whenShort(ts){const d=new Date(ts),k=dayOrd(d)-dayOrd(new Date());if(k===0)return'idag '+fmtTime(d);if(k===-1)return'igår '+fmtTime(d);return DOW[dowIdx(d)].toLowerCase()+' '+d.getDate()+' '+MONS[d.getMonth()];}
+function dayLabel(d){
+  const t=sod(new Date()),k=dayOrd(d)-dayOrd(t);
+  if(k===0)return'Idag'; if(k===-1)return'Igår';
+  return cap(DOWL[dowIdx(d)])+' '+d.getDate()+' '+MONS[d.getMonth()];
+}
+
+/* ---------- Data ---------- */
+let S, storageOk=true;
+const THEME_KEY='raknaren.theme';
+let themePref='auto';
+try{themePref=localStorage.getItem(THEME_KEY)||'auto';}catch(e){}
+const NAME_KEY='raknaren.name',DEF_NAME='Mina mål';
+let appName=DEF_NAME;
+try{appName=(localStorage.getItem(NAME_KEY)||'').trim().slice(0,24)||DEF_NAME;}catch(e){}
+function applyName(){
+  const h=document.getElementById('ttl');if(h)h.textContent=appName;
+  document.title=appName;
+  const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.setAttribute('content',appName);
+}
+function applyTheme(){const r=document.documentElement;if(themePref==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',themePref);}
+function defaults(){
+  return {v:2,trackers:[
+    {id:'t1',name:'Träning',ico:'dumbbell',c:1,max:2,wmax:4,types:['Gym','Löpning','Cykling','Skidor','Simning','Annat'],def:'Gym'},
+    {id:'t2',name:'Bastubad',ico:'flame',c:2,max:1,wmax:2,types:[],def:null},
+    {id:'t3',name:'Hundpromenad',ico:'paw',c:3,max:3,wmax:14,types:['Kort','Medel','Lång'],def:'Medel'},
+    {id:'t4',name:'Kallbad',ico:'snow',c:4,max:1,wmax:3,types:[],def:null},
+    {id:'t5',name:'Utflykt',ico:'mountain',c:5,max:1,wmax:1,types:['Vandring','Skidtur','Fiske'],def:'Vandring'},
+    {id:'t6',name:'Yoga',ico:'yoga',c:6,max:1,wmax:3,types:['Stretch','Yoga','Mobilitet'],def:'Yoga'}
+  ],entries:[]};
+}
+const ICONS={
+  dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  flame:'<path d="M12 3c.5 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2.2-4.2.1 1.9 1 2.7 2 2.7 0-2.8-.7-5.2.8-8.5z"/>',
+  paw:'<circle cx="6.5" cy="11" r="1.7" fill="currentColor" stroke="none"/><circle cx="10" cy="6.8" r="1.7" fill="currentColor" stroke="none"/><circle cx="14" cy="6.8" r="1.7" fill="currentColor" stroke="none"/><circle cx="17.5" cy="11" r="1.7" fill="currentColor" stroke="none"/><path d="M12 12.5c-2.5 0-4.5 2.2-4.5 4.2 0 1.4 1.2 2 2.5 2 .8 0 1.3-.3 2-.3s1.2.3 2 .3c1.3 0 2.5-.6 2.5-2 0-2-2-4.2-4.5-4.2z" fill="currentColor" stroke="none"/>',
+  snow:'<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5L4.2 16.5M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+  mountain:'<path d="M2.5 19.5L9 8l4.5 7.5 2.5-4 5.5 8z"/>',
+  yoga:'<circle cx="12" cy="5" r="2"/><path d="M12 8v5M6 10.5l6 2.5 6-2.5M8.5 20L12 13l3.5 7"/>',
+  run:'<circle cx="15" cy="5" r="1.8"/><path d="M13 9l-3 3 3 2-1 5M10 12l-3-1M13 9l3 2.2 2-1M13 14l3 1 1 4"/>',
+  bike:'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7M9 6.5h2.5"/>',
+  waves:'<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+  heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  book:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',
+  drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  cup:'<path d="M5 8h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 9h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2"/>',
+  cake:'<path d="M4 20h16M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M8 12V9M12 12V8M16 12V9M8 6.5c0-1 .8-1 .8-2M12 5.5c0-1 .8-1 .8-2M16 6.5c0-1 .8-1 .8-2"/>',
+  candy:'<rect x="7" y="8.500" width="10" height="7" rx="3.500"/><path d="M7 12L3.500 9v6zM17 12l3.500-3v6z"/>',
+  glass:'<path d="M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8.500 20h7"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+};
+const ICONNAME={dumbbell:'Hantel',flame:'Låga',paw:'Tass',snow:'Snöflinga',mountain:'Berg',yoga:'Yoga',run:'Löpning',bike:'Cykel',waves:'Vågor',heart:'Hjärta',moon:'Måne',sun:'Sol',book:'Bok',drop:'Droppe',cup:'Kopp',star:'Stjärna',cake:'Bakelse',candy:'Godis',glass:'Glas'};
+const EMO={'🏋️':'dumbbell','🏋':'dumbbell','🧖':'flame','🐕':'paw','❄️':'snow','❄':'snow','🥾':'mountain','🧘':'yoga','⭐':'star'};
+const iconHTML=k=>ICONS[k]?`<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:`<span class="em">${esc(k)}</span>`;
+const normIco=v=>{v=String(v||'star');return ICONS[v]?v:(EMO[v]||Array.from(v).slice(0,2).join('')||'star');};
+const DEFMAX={t1:2,t2:1,t3:3,t4:1,t5:1,t6:1};
+const DEFWMAX={t1:4,t2:2,t3:14,t4:3,t5:1,t6:3};
+function cleanTracker(t){
+  const types=[...new Set((Array.isArray(t.types)?t.types:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))];
+  const c=Math.min(8,Math.max(1,parseInt(t.c,10)||1));
+  const max=Number.isFinite(Number(t.max))&&t.max!==null&&t.max!==undefined&&t.max!==''?Math.min(99,Math.max(0,Math.floor(Number(t.max)))):(DEFMAX[t.id]||0);
+  const wmax=Number.isFinite(Number(t.wmax))&&t.wmax!==null&&t.wmax!==undefined&&t.wmax!==''?Math.min(99,Math.max(0,Math.floor(Number(t.wmax)))):(DEFWMAX[t.id]||0);
+  return {id:String(t.id),name:String(t.name||'Ny räknare').slice(0,24),ico:normIco(t.ico),c,kind:t.kind==='limit'?'limit':'goal',max,wmax,types,def:types.includes(t.def)?t.def:(types[0]||null)};
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){const o=JSON.parse(raw);
+      if(o&&Array.isArray(o.trackers)&&Array.isArray(o.entries)){
+        const trackers=o.trackers.map(cleanTracker);
+        // Migrering: äldre standard hade 5 räknare, nu 6 så rutnätet blir jämnt
+        const ids=trackers.map(t=>t.id).join();
+        if((o.v||1)<2&&ids==='t1,t2,t3,t4,t5')trackers.push(cleanTracker(defaults().trackers[5]));
+        return {v:2,trackers,entries:o.entries.filter(e=>e&&Number.isFinite(e.ts)&&typeof e.t==='string')};
+      }}
+  }catch(e){}
+  return defaults();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));storageOk=true;}catch(e){storageOk=false;}
+  $('#storewarn').hidden=storageOk;
+}
+const trk=id=>S.trackers.find(t=>t.id===id);
+function dayCount(tid,dk,exceptId){let n=0;for(const e of S.entries)if(e.t===tid&&e.id!==exceptId&&dkey(new Date(e.ts))===dk)n++;return n;}
+
+/* ---------- UI-tillstånd ---------- */
+const TABS=['registrera','statistik','logg','installningar'];
+const ui={tab:'registrera',period:'month',offset:0,filter:'all',logFilter:'all',logLimit:60,logMode:'cal',editList:false,calOff:0,calDay:dkey(new Date())};
+try{const h=location.hash.slice(1);if(TABS.includes(h))ui.tab=h;}catch(e){}
+let charts={}, heatMap={}, toastTimer=null, sh=null;
+
+/* ---------- Perioder ---------- */
+function range(kind,off){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  if(kind==='week'){
+    const s=addDays(monday(now),off*7),e=addDays(s,7),l=addDays(e,-1);
+    return {start:s,end:e,prev:'förra veckan',label:`Vecka ${isoWeek(s)} · ${shortDate(s)} – ${shortDate(l)} ${l.getFullYear()}`};
+  }
+  if(kind==='month'){
+    const s=new Date(y,m+off,1),e=new Date(y,m+off+1,1);
+    return {start:s,end:e,prev:'förra månaden',label:cap(MON[s.getMonth()])+' '+s.getFullYear()};
+  }
+  if(kind==='quarter'){
+    const q0=Math.floor(m/3)*3+off*3,s=new Date(y,q0,1),e=new Date(y,q0+3,1);
+    return {start:s,end:e,prev:'förra kvartalet',label:`Kvartal ${Math.floor(s.getMonth()/3)+1} ${s.getFullYear()} · ${MONS[s.getMonth()]}–${MONS[(s.getMonth()+2)%12]}`};
+  }
+  if(kind==='year'){
+    return {start:new Date(y+off,0,1),end:new Date(y+off+1,0,1),prev:'förra året',label:String(y+off)};
+  }
+  let first=y;
+  for(const e of S.entries){const fy=new Date(e.ts).getFullYear();if(fy<first)first=fy;}
+  return {start:new Date(first,0,1),end:new Date(y+1,0,1),prev:null,label:'Hela perioden'};
+}
+function newBucket(s,e,label,full,extra){return Object.assign({s,e,label,full,counts:{},total:0},extra||{});}
+function makeBuckets(kind,r){
+  const B=[],now=Date.now();
+  if(kind==='week'){
+    for(let i=0;i<7;i++){const s=addDays(r.start,i);B.push(newBucket(s,addDays(s,1),DOW[i],`${DOWL[i]} ${shortDate(s)}`));}
+  }else if(kind==='month'){
+    for(let s=r.start;s<r.end;s=addDays(s,1)){const d=s.getDate();B.push(newBucket(s,addDays(s,1),(d===1||d%5===0)?String(d):'',`${DOWL[dowIdx(s)]} ${shortDate(s)}`));}
+  }else if(kind==='quarter'){
+    for(let ws=monday(r.start);ws<r.end;ws=addDays(ws,7)){
+      const bs=ws<r.start?r.start:ws,we=addDays(ws,7)>r.end?r.end:addDays(ws,7);
+      B.push(newBucket(bs,we,'v'+isoWeek(ws),`Vecka ${isoWeek(ws)} (${shortDate(bs)} – ${shortDate(addDays(we,-1))})`));
+    }
+  }else if(kind==='year'){
+    for(let i=0;i<12;i++){const s=new Date(r.start.getFullYear(),i,1);B.push(newBucket(s,new Date(s.getFullYear(),i+1,1),MONS[i],`${MON[i]} ${s.getFullYear()}`));}
+  }else{
+    for(let y=r.start.getFullYear();y<r.end.getFullYear();y++){B.push(newBucket(new Date(y,0,1),new Date(y+1,0,1),String(y),String(y)));}
+  }
+  B.forEach(b=>{b.cur=now>=+b.s&&now<+b.e;});
+  return B;
+}
+function fillBuckets(B,list){
+  for(const e of list){
+    for(const b of B){
+      if(e.ts>=+b.s&&e.ts<+b.e){b.counts[e.t]=(b.counts[e.t]||0)+1;b.total++;break;}
+    }
+  }
+}
+function catBuckets(n,labels,fulls,idxFn,list){
+  const B=labels.map((l,i)=>newBucket(null,null,l,fulls[i]));
+  for(const e of list){const b=B[idxFn(new Date(e.ts))];b.counts[e.t]=(b.counts[e.t]||0)+1;b.total++;}
+  return B;
+}
+
+/* ---------- Rendering: startvy ---------- */
+function counts(list,from,to){let n=0;for(const e of list)if(e.ts>=from&&e.ts<to)n++;return n;}
+function homeView(){
+  if(!S.trackers.length)return `<div class="card empty">Du har inga räknare än.<div class="acts"><button class="btn" data-act="tab" data-tab="installningar">Lägg till en räknare</button></div></div>`;
+  const now=new Date(),t0=+sod(now),t1=t0+864e5,w0=+monday(now),w1=w0+7*864e5,m0=+new Date(now.getFullYear(),now.getMonth(),1),m1=+new Date(now.getFullYear(),now.getMonth()+1,1);
+  const mondayD=monday(now),WK=['M','T','O','T','F','L','S'];
+  const tiles=S.trackers.map(t=>{
+    const L=S.entries.filter(e=>e.t===t.id),tn=counts(L,t0,t1),wn=counts(L,w0,w1),lim=t.kind==='limit';
+    const full=!lim&&t.max>0&&tn>=t.max,wdone=!lim&&t.wmax>0&&wn>=t.wmax;
+    const dl=lim?lvl(tn,t.max):0,wl=lim?lvl(wn,t.wmax):0,st=Math.max(dl,wl),msgs=warnMsgs(t,tn,wn);
+    let lastTs=0;for(const e of L)if(e.ts>lastTs)lastTs=e.ts;
+    const strip=WK.map((ch,i)=>{const ds=addDays(mondayD,i),n=counts(L,+ds,+addDays(ds,1)),bad=lim&&t.max>0&&n>t.max;return `<span class="wd"><i class="${n?(bad?'bad':'on'):''}${i===dowIdx(now)?' td':''}"></i><em${i===dowIdx(now)?' class="td"':''}>${ch}</em></span>`;}).join('');
+    const l1=lim?(msgs.length?msgs.join(' · '):`Idag ${tn}${t.max?' av max '+t.max:''}`):(full?`✓ Dagens mål nått (${tn}/${t.max})`:`Idag ${tn}${t.max?' av '+t.max:''}`);
+    const l2=`Månaden ${counts(L,m0,m1)} · ${lastTs?'Senast '+whenShort(lastTs):'Inget registrerat än'}`;
+    const cls=lim?(st===3?' bad':st===2?' warn2':st===1?' warn1':''):(full?' full':'');
+    const bigCls=lim?(wl===3?' bad':wl>=1?' warn':''):(wdone?' ok':'');
+    const bigl=t.wmax>0?(lim?'av max '+t.wmax+' i veckan':(wdone?'✓ ':'')+'av '+t.wmax+' i veckan'):'i veckan';
+    const aria=(full||st>=2)?'. Du får en varning om du registrerar fler':'';
+    return `<div class="tile${cls}" data-tile="${t.id}" data-c="${t.c}" style="--tc:var(--c${t.c})">
+      <button class="tile-main" data-act="quick" data-id="${t.id}" aria-label="Registrera ${esc(t.name)} nu${t.def?', '+esc(t.def):''}${aria}">
+        <span class="thead"><span class="ico" aria-hidden="true">${iconHTML(t.ico)}</span><span class="name">${esc(t.name)}</span></span>
+        <span class="nrow"><span class="big${bigCls}">${wn}</span><span class="bigl">${bigl}</span><span class="wk" aria-hidden="true">${strip}</span><span class="plus" aria-hidden="true"><span class="pb">${st===3?`<span class="sk">${SK}</span>`:`<svg viewBox="0 0 24 24">${full?'<path d="M5 12.5l4.5 4.5L19 7.5"/>':'<path d="M12 5v14M5 12h14"/>'}</svg>`}</span></span></span>
+        <span class="sub s1">${l1}${t.def?' · '+esc(t.def):''}</span>
+        <span class="sub">${l2}</span>
+      </button>
+      <button class="more" data-act="more" data-id="${t.id}" aria-label="Registrera ${esc(t.name)} med eget datum, typ eller anteckning">⋯</button>
+    </div>`;}).join('');
+  const last=S.entries.slice().sort((a,b)=>b.ts-a.ts).filter(e=>trk(e.t)&&e.ts>=t1-7*864e5&&e.ts<t1);
+  return `<div class="tiles">${tiles}</div>
+    <div class="h2row"><div class="h2">Senaste 7 dagarna</div>${last.length?`<button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
+    ${last.length?(()=>{let h='',cur='';for(const e of last){const k=dkey(new Date(e.ts));if(k!==cur){if(cur)h+='</div>';cur=k;h+=`<div class="dayh">${esc(dayLabel(new Date(e.ts)))}</div><div class="list">`;}h+=rowHTML(e,true);}return h+'</div>';})():`<div class="list"><div class="empty">Inget registrerat de senaste 7 dagarna. Tryck på en ruta ovan.</div></div>`}`;
+}
+function rowHTML(e,timeOnly){
+  const t=trk(e.t),d=new Date(e.ts);if(!t)return'';
+  const sub=[e.type,e.note].filter(Boolean).join(' · ');
+  return `<div class="row" data-id="${e.id}">${ui.editList?`<button class="rdel" data-act="quickdel" data-id="${e.id}" aria-label="Ta bort ${esc(t.name)}, ${esc(dayLabel(d).toLowerCase())} ${fmtTime(d)}">−</button>`:''}<button class="rbody" data-act="edit" data-id="${e.id}" aria-label="Ändra ${esc(t.name)}, ${esc(dayLabel(d).toLowerCase())} ${fmtTime(d)}">
+    <span class="ib" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-hidden="true">${iconHTML(t.ico)}</span>
+    <span class="main"><span class="t1">${esc(t.name)}</span>${sub?`<div class="t2">${esc(sub)}</div>`:''}</span>
+    <span class="when">${timeOnly?'':esc(dayLabel(d).toLowerCase())+' '}${fmtTime(d)}</span>
+  </button></div>`;
+}
+
+/* ---------- Rendering: logg ---------- */
+function logView(){
+  const chips=[`<button class="chip" data-act="logfilter" data-id="all" aria-pressed="${ui.logFilter==='all'}">Alla</button>`]
+    .concat(S.trackers.map(t=>`<button class="chip" data-act="logfilter" data-id="${t.id}" aria-pressed="${ui.logFilter===t.id}" style="--tc:var(--c${t.c})"><span class="dot"></span>${esc(t.name)}</button>`)).join('');
+  if(ui.logFilter!=='all'&&!trk(ui.logFilter))ui.logFilter='all';
+  let html=demoBanner()+`<div class="seg-ctl" role="group" aria-label="Visning"><button data-act="logmode" data-k="cal" aria-pressed="${ui.logMode==='cal'}">Kalender</button><button data-act="logmode" data-k="list" aria-pressed="${ui.logMode==='list'}">Lista</button></div>`
+    +`<div class="chips" style="margin-top:10px" role="group" aria-label="Filtrera">${chips}</div>`;
+  return html+(ui.logMode==='cal'?calView():listView());
+}
+function listView(){
+  const all=S.entries.filter(e=>trk(e.t)&&(ui.logFilter==='all'||e.t===ui.logFilter)).sort((a,b)=>b.ts-a.ts);
+  const list=all.slice(0,ui.logLimit);
+  if(!list.length)return `<div class="list"><div class="empty">Inget registrerat än.</div></div>`;
+  let html=`<div class="h2row" style="margin-top:0"><span></span><button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button></div>`,cur='',open=false;
+  for(const e of list){
+    const k=dkey(new Date(e.ts));
+    if(k!==cur){if(open)html+='</div>';cur=k;html+=`<div class="dayh">${esc(dayLabel(new Date(e.ts)))}</div><div class="list">`;open=true;}
+    html+=rowHTML(e,true);
+  }
+  if(open)html+='</div>';
+  if(all.length>list.length)html+=`<div class="acts"><button class="btn ghost full" data-act="logmore">Visa fler (${all.length-list.length} kvar)</button></div>`;
+  return html;
+}
+function overCap(counts){return S.trackers.filter(t=>t.max>0&&(counts[t.id]||0)>t.max);}
+function calView(){
+  const now=new Date(),todayK=dkey(now);
+  const first=new Date(now.getFullYear(),now.getMonth()+ui.calOff,1),next=new Date(first.getFullYear(),first.getMonth()+1,1);
+  const byDay={};
+  for(const e of S.entries){
+    if(!trk(e.t)||(ui.logFilter!=='all'&&e.t!==ui.logFilter)||e.ts<+first||e.ts>=+next)continue;
+    const k=dkey(new Date(e.ts));const o=byDay[k]||(byDay[k]={counts:{},total:0,dots:[]});
+    o.counts[e.t]=(o.counts[e.t]||0)+1;o.total++;o.dots.push(trk(e.t).c);
+  }
+  let cells=DOW.map(x=>`<div class="dh">${x}</div>`).join('');
+  for(let i=0;i<dowIdx(first);i++)cells+='<span class="cd pad"></span>';
+  const mDays=Math.round((+next-+first)/864e5);let daysWith=0;
+  for(let i=0;i<mDays;i++){
+    const d=new Date(first.getFullYear(),first.getMonth(),i+1),k=dkey(d),o=byDay[k],fut=k>todayK;
+    if(o)daysWith++;
+    const ovl=o?overCap(o.counts):[],ov=ovl.length>0,skull=ovl.some(x=>x.kind==='limit');
+    const dots=o?o.dots.slice(0,8).map(c=>`<i style="background:var(--c${c})"></i>`).join(''):'';
+    cells+=`<button class="cd${k===todayK?' today':''}${k===ui.calDay?' on':''}${fut?' fut':''}" data-act="calday" data-k="${k}" ${fut?'disabled':''} aria-label="${d.getDate()} ${MON[d.getMonth()]}: ${o?o.total:0} registreringar${ov?(skull?', över gränsen':', över målet'):''}"><span class="n">${d.getDate()}</span><span class="dots">${dots}</span>${ov?`<b class="ov" aria-hidden="true">${skull?SK:'!'}</b>`:''}</button>`;
+  }
+  let html=`<div class="navr"><button data-act="calnav" data-d="-1" aria-label="Föregående månad">‹</button><div class="lbl">${cap(MON[first.getMonth()])} ${first.getFullYear()}</div><button data-act="calnav" data-d="1" aria-label="Nästa månad" ${ui.calOff>=0?'disabled':''}>›</button></div>
+    <p class="note">${daysWith} ${daysWith===1?'dag':'dagar'} med registrering denna månad</p>
+    <div class="cal">${cells}</div>`;
+  if(ui.logFilter==='all')html+=`<div class="legend" style="justify-content:center">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})"><i></i>${esc(t.name)}</span>`).join('')}</div>`;
+  // Dagspanel
+  if(ui.calDay&&byDay!==null&&ui.calDay>=dkey(first)&&ui.calDay<dkey(next)){
+    const [y,m,d]=ui.calDay.split('-').map(Number),dt=new Date(y,m-1,d);
+    const ents=S.entries.filter(e=>trk(e.t)&&(ui.logFilter==='all'||e.t===ui.logFilter)&&dkey(new Date(e.ts))===ui.calDay).sort((a,b)=>a.ts-b.ts);
+    const o=byDay[ui.calDay],oc=o?overCap(o.counts):[];
+    html+=`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between"><h3>${cap(DOWL[dowIdx(dt)])} ${d} ${MON[m-1]}</h3>${ents.length?`<button class="linkbtn" style="margin-right:-4px" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
+      <div class="sub">${ents.length?ents.length+' '+(ents.length===1?'registrering':'registreringar'):'Inget registrerat den här dagen.'}</div>
+      ${oc.map(t=>`<div class="warnbox">${esc(t.name)}: ${o.counts[t.id]} registreringar, ${t.kind==='limit'?'gränsen':'målet'} är ${t.max}. Ta bort en om den blev fel.</div>`).join('')}
+      ${ents.length?`<div class="list" style="box-shadow:none;border:1px solid var(--line)">${ents.map(e=>rowHTML(e,true)).join('')}</div>`:''}
+      <div class="lbl2">Lägg till för den här dagen</div>
+      <div class="tchips">${S.trackers.map(t=>`<button class="chip" data-act="addday" data-id="${t.id}" data-k="${ui.calDay}" style="--tc:var(--c${t.c})"><span class="dot"></span>${esc(t.name)}</button>`).join('')}</div></div>`;
+  }else html+=`<p class="note" style="margin-top:12px">Tryck på en dag för att se, rätta eller lägga till registreringar.</p>`;
+  return html;
+}
+
+/* ---------- Rendering: statistik ---------- */
+function demoBanner(){
+  const has=S.entries.some(e=>e.d);
+  if(has)return `<div class="banner"><span>Exempeldata visas tillsammans med dina egna registreringar.</span><button data-act="demo-off">Ta bort</button></div>`;
+  if(!S.entries.length)return `<div class="banner"><span>Inget registrerat än. Se hur statistiken ser ut med exempeldata.</span><button data-act="demo-on">Visa exempel</button></div>`;
+  return '';
+}
+function streaks(list){
+  const set=new Set(list.map(e=>dayOrd(new Date(e.ts))));
+  const days=[...set].sort((a,b)=>a-b);let best=0,run=0,prev=null;
+  for(const d of days){run=(prev!==null&&d===prev+1)?run+1:1;if(run>best)best=run;prev=d;}
+  const today=dayOrd(new Date());let cur=0,d=set.has(today)?today:(set.has(today-1)?today-1:null);
+  while(d!==null&&set.has(d)){cur++;d--;}
+  return {best,cur};
+}
+function segsOf(b){return S.trackers.filter(t=>b.counts[t.id]);}
+function barsHTML(id,B,opt){
+  const H=opt.H||150,max=Math.max(1,...B.map(b=>b.total));
+  charts[id]=B;
+  const cols=B.map((b,i)=>{
+    const segs=segsOf(b).map(t=>`<i class="seg" style="flex:${b.counts[t.id]} 1 0;background:var(--c${t.c})"></i>`).join('');
+    const h=b.total?Math.max(6,Math.round(b.total/max*H)):0;
+    return `<button class="col" data-act="col" data-chart="${id}" data-i="${i}" aria-label="${esc(b.full)}: ${b.total}" style="height:${H+16}px"><span class="val">${opt.vals&&b.total?b.total:''}</span><span class="stack" style="height:${h}px">${segs}</span></button>`;
+  }).join('');
+  const labs=B.map(b=>`<span class="${b.cur?'cur':''}">${esc(b.label)}</span>`).join('');
+  const legend=(ui.filter==='all'&&opt.legend!==false)?`<div class="legend">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})"><i></i>${esc(t.name)}</span>`).join('')}</div>`:'';
+  return `<div data-chartroot="${id}"><div class="plot" style="height:${H+17}px;--gh:${H/2}px">${cols}</div><div class="labs">${labs}</div>${legend}<div class="info hint" aria-live="polite">Tryck på en stapel för detaljer.</div></div>`;
+}
+function infoText(b){
+  const parts=segsOf(b).map(t=>`${esc(t.name)} ${b.counts[t.id]}`);
+  return `<b>${esc(cap(b.full))}</b>: ${b.total} ${b.total===1?'registrering':'registreringar'}${parts.length>1||(parts.length===1&&ui.filter==='all')?' ('+parts.join(' · ')+')':''}`;
+}
+function breakdownHTML(inR){
+  let rows;
+  if(ui.filter==='all'){
+    rows=S.trackers.map(t=>({n:t.name,c:inR.filter(e=>e.t===t.id).length,col:t.c})).filter(r=>r.c);
+  }else{
+    const t=trk(ui.filter),m={};
+    inR.forEach(e=>{const k=e.type||'Ingen typ';m[k]=(m[k]||0)+1;});
+    rows=Object.entries(m).map(([n,c])=>({n,c,col:t.c}));
+    if(rows.length<=1&&!(t.types&&t.types.length))return'';
+  }
+  if(!rows.length)return'';
+  rows.sort((a,b)=>b.c-a.c);
+  const max=rows[0].c,tot=rows.reduce((s,r)=>s+r.c,0);
+  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hb">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
+}
+function heatHTML(r,list){
+  const y=r.start.getFullYear(),jan1=new Date(y,0,1),ord0=dayOrd(monday(jan1)),days={};
+  for(const e of list){if(e.ts<+r.start||e.ts>=+r.end)continue;const k=dkey(new Date(e.ts));const o=days[k]||(days[k]={counts:{},total:0});o.counts[e.t]=(o.counts[e.t]||0)+1;o.total++;}
+  heatMap=days;
+  const heat=ui.filter==='all'?'var(--ink2)':`var(--c${trk(ui.filter).c})`;
+  let cells='';for(let i=0;i<dowIdx(jan1);i++)cells+='<span class="pad"></span>';
+  for(let d=jan1;+d<+r.end;d=addDays(d,1)){
+    const k=dkey(d),o=days[k],n=o?o.total:0,pct=n>=4?100:[0,35,55,75][n];
+    cells+=`<button class="cell" data-act="cell" data-k="${k}" aria-label="${d.getDate()} ${MON[d.getMonth()]}: ${n}" style="${n?`background:color-mix(in srgb,${heat} ${pct}%,var(--cell0))`:''}"></button>`;
+  }
+  let ml='';for(let m=0;m<12;m++){const col=Math.floor((dayOrd(new Date(y,m,1))-ord0)/7);ml+=`<span class="ml" style="left:${col*13}px">${MONS[m]}</span>`;}
+  return `<div class="card"><h3>Aktivitetskalender</h3><div class="sub">Varje ruta är en dag. Mörkare ruta betyder fler registreringar.</div><div class="heat" id="heatscroll"><div class="in">${ml}<div class="hg">${cells}</div></div></div><div class="info hint" id="heatinfo" aria-live="polite">Tryck på en ruta för att se dagen.</div></div>`;
+}
+/* ---------- Statistik i terminalstil ---------- */
+const DAYMS=864e5;
+let cxData={};
+function fmtN(n,d){d=d===undefined?1:d;if(!isFinite(n))return'–';const m=Math.pow(10,d),r=Math.round(n*m)/m;return String(r).replace('.',',');}
+function stepFor(max){for(const st of [1,2,5,10,20,50,100,200,500,1000]){if(Math.ceil(max/st)<=5)return st;}return 2000;}
+function dayCounts(list,start,n){const a=new Array(n).fill(0),o0=dayOrd(start);for(const e of list){const i=dayOrd(new Date(e.ts))-o0;if(i>=0&&i<n)a[i]++;}return a;}
+function weekCountsBack(list,n){const a=new Array(n).fill(0),o0=dayOrd(monday(new Date()));for(const e of list){const wi=Math.floor((dayOrd(new Date(e.ts))-o0)/7)+n-1;if(wi>=0&&wi<n)a[wi]++;}return a;}
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const stdev=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/(a.length-1));};
+function linreg(ys){const n=ys.length,mx=(n-1)/2,my=mean(ys);let sxx=0,sxy=0,syy=0;ys.forEach((y,i)=>{sxx+=(i-mx)*(i-mx);sxy+=(i-mx)*(y-my);syy+=(y-my)*(y-my);});return{slope:sxx?sxy/sxx:0,icpt:my-(sxx?sxy/sxx:0)*mx,r2:(sxx&&syy)?(sxy*sxy)/(sxx*syy):0};}
+function runRate(ents){
+  const today=sod(new Date());let first=Infinity;for(const e of ents)if(e.ts<first)first=e.ts;
+  if(first===Infinity)return{rate:0,sigma:0,eff:0};
+  const eff=Math.max(7,Math.min(28,dayOrd(today)-dayOrd(new Date(first))+1));
+  const a=dayCounts(ents,addDays(today,-(eff-1)),eff);
+  return{rate:mean(a),sigma:stdev(a),eff};
+}
+const sem=(d,lim)=>d===0?'fl':((d>0)!==!!lim?'up':'dn');
+const arrow=d=>d>0?'▲':d<0?'▼':'•';
+const sgn=(d,dec)=>(d>0?'+':d<0?'−':'')+fmtN(Math.abs(d),dec===undefined?0:dec);
+
+function tapeHTML(allEnts){
+  const now=new Date(),w0=+monday(now),span=Date.now()-w0,pw0=+addDays(monday(now),-7);
+  const item=(id,sym,list,tr)=>{
+    const cur=counts(list,w0,Date.now()+1),prev=counts(list,pw0,Math.min(w0,pw0+span)),d=cur-prev,lim=tr&&tr.kind==='limit';
+    const a=weekCountsBack(list,12),mx=Math.max(1,...a);
+    const pts=a.map((v,i)=>`${(i*56/11).toFixed(1)},${(17-(v/mx)*15).toFixed(1)}`).join(' ');
+    const col=tr?`var(--c${tr.c})`:'var(--cy)';
+    return `<button class="tk" data-act="filter" data-id="${id}" aria-pressed="${ui.filter===id}" aria-label="${esc(tr?tr.name:'Alla')}: ${cur} denna vecka, ${d>=0?'+':''}${d} mot förra veckan"><span class="sym">${esc(sym)}</span><svg class="spk" viewBox="0 0 56 18" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="tv mono">${cur}</span><span class="tc mono ${sem(d,lim)}">${arrow(d)} ${d>0?'+':d<0?'−':''}${Math.abs(d)}</span></button>`;
+  };
+  const symOf=n=>(n.replace(/[^A-Za-zÅÄÖåäö]/g,'').slice(0,4)||'•').toUpperCase();
+  return `<div class="tape" role="group" aria-label="Välj räknare">${item('all','ALLA',allEnts,null)}${S.trackers.map(t=>item(t.id,symOf(t.name),allEnts.filter(e=>e.t===t.id),t)).join('')}</div>`;
+}
+
+function cumChart(id,kind,r,off,ents,tr){
+  const W=360,H=210,L=34,R=14,T=18,B=24,pw=W-L-R,ph=H-T-B,now=new Date(),today=sod(now);
+  const endDay=kind==='all'?today:addDays(r.end,-1);
+  const D=Math.max(2,dayOrd(endDay)-dayOrd(r.start)+1);
+  const idxNow=Math.max(0,Math.min(D-1,dayOrd(today)-dayOrd(r.start)));
+  const cnt=dayCounts(ents.filter(e=>e.ts>=+r.start&&e.ts<+addDays(endDay,1)),r.start,D);
+  const cum=[];let c=0;for(let i=0;i<=idxNow;i++){c+=cnt[i];cum.push(c);}
+  const lim=tr&&tr.kind==='limit',col=tr?`var(--c${tr.c})`:'var(--cy)';
+  let prev=null;
+  if(kind!=='all'){const pr=range(kind,off-1),Dp=dayOrd(addDays(pr.end,-1))-dayOrd(pr.start)+1,pc=dayCounts(ents.filter(e=>e.ts>=+pr.start&&e.ts<+pr.end),pr.start,Dp);prev=[];let s=0;for(let i=0;i<Math.min(D,Dp);i++){s+=pc[i];prev.push(s);}}
+  let proj=null,band=0,rr=null;
+  if(off===0&&kind!=='all'&&idxNow<D-1){rr=runRate(ents);proj=[];for(let j=idxNow;j<D;j++)proj.push(cum[idxNow]+rr.rate*(j-idxNow));band=rr.sigma*Math.sqrt(D-1-idxNow);}
+  const goalTotal=(tr&&tr.wmax>0&&kind!=='all')?tr.wmax*D/7:null;
+  const endProj=proj?proj[proj.length-1]:cum[cum.length-1];
+  const ymaxRaw=Math.max(1,cum[idxNow],prev&&prev.length?prev[prev.length-1]:0,goalTotal||0,proj?endProj+band:0)*1.02;
+  const step=stepFor(ymaxRaw),top=Math.ceil(ymaxRaw/step)*step;
+  const x=i=>L+pw*(i/(D-1)),y=v=>T+ph*(1-v/top);
+  const P=(arr,o)=>arr.map((v,i)=>`${i?'L':'M'}${x(i+(o||0)).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  let svg=`<defs><linearGradient id="ga-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}" stop-opacity=".38"/><stop offset="1" style="stop-color:${col}" stop-opacity="0"/></linearGradient></defs>`;
+  for(let v=0;v<=top;v+=step)svg+=`<line class="g" x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="yl" x="${L-6}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
+  for(let i=0;i<D;i++){const d=addDays(r.start,i);let t=null;
+    if(kind==='week')t=DOW[i];else if(kind==='month'){if((i+1)%7===1)t=String(i+1);}else if(kind==='quarter'||kind==='year'){if(d.getDate()===1)t=MONS[d.getMonth()];}else if(d.getMonth()===0&&d.getDate()===1)t=String(d.getFullYear());
+    if(t)svg+=`<text class="xl" x="${x(i).toFixed(1)}" y="${H-7}" text-anchor="${(i===0||kind==='year'||kind==='quarter')?'start':'middle'}">${t}</text>`;}
+  if(prev&&prev.length>1)svg+=`<path d="${P(prev)}" fill="none" stroke="var(--ink2)" stroke-opacity=".55" stroke-width="1.4"/>`;
+  if(goalTotal!=null){const gc=lim?'var(--danger)':'var(--ok)';svg+=`<line x1="${x(0).toFixed(1)}" y1="${y(0).toFixed(1)}" x2="${x(D-1).toFixed(1)}" y2="${y(goalTotal).toFixed(1)}" stroke="${gc}" stroke-width="1.4" stroke-dasharray="5 4"/><text class="lab" x="${W-R}" y="${(y(goalTotal)-5).toFixed(1)}" text-anchor="end" style="fill:${gc}">${lim?'Gräns':'Mål'} ${fmtN(goalTotal,0)}</text>`;}
+  if(proj){
+    const up=[],lo=[];proj.forEach((v,k)=>{const b=rr.sigma*Math.sqrt(k);up.push([x(idxNow+k),y(v+b)]);lo.push([x(idxNow+k),y(Math.max(cum[idxNow],v-b))]);});
+    svg+=`<polygon points="${up.concat(lo.reverse()).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="var(--cy)" fill-opacity=".16"/><path d="${P(proj,idxNow)}" fill="none" stroke="var(--cy)" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="${x(D-1).toFixed(1)}" cy="${y(endProj).toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--cy)" stroke-width="2"/><text class="lab" x="${(x(D-1)-6).toFixed(1)}" y="${(y(endProj)-8).toFixed(1)}" text-anchor="end" style="fill:var(--cy)">≈${fmtN(endProj,0)}</text>`;
+  }
+  svg+=`<path d="${P(cum)}L${x(idxNow).toFixed(1)},${y(0).toFixed(1)}L${x(0).toFixed(1)},${y(0).toFixed(1)}Z" fill="url(#ga-${id})"/><path d="${P(cum)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  svg+=`<circle cx="${x(idxNow).toFixed(1)}" cy="${y(cum[idxNow]).toFixed(1)}" r="4" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+  if(proj)svg+=`<line x1="${x(idxNow).toFixed(1)}" x2="${x(idxNow).toFixed(1)}" y1="${T}" y2="${H-B}" stroke="var(--axis)" stroke-dasharray="2 3"/><text class="lab" x="${x(idxNow).toFixed(1)}" y="${T-5}" text-anchor="${idxNow<D*.15?'start':idxNow>D*.85?'end':'middle'}">Nu ${cum[idxNow]}</text>`;
+  svg+=`<line class="cxl" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-opacity=".55" style="display:none"/><circle class="cxd" r="4" fill="var(--ink)" style="display:none"/><rect data-cx="${id}" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" style="touch-action:pan-y"/>`;
+  cxData[id]={W,L,pw,n:D,mode:'pt',xAt:x,yAt:i=>y(i<=idxNow?cum[i]:proj?proj[i-idxNow]:cum[idxNow]),txt:i=>{const d=addDays(r.start,i),hd=`<b>${DOW[dowIdx(d)]} ${shortDate(d)}</b> · `;
+    if(i<=idxNow)return hd+`Ack. <b>${cum[i]}</b> · dagen ${cnt[i]}${prev&&i<prev.length?` · förra perioden ${prev[i]}`:''}${goalTotal!=null?` · ${lim?'gräns':'mål'}kurva ${fmtN(goalTotal*i/(D-1),1)}`:''}`;
+    return hd+`Prognos <b>${fmtN(proj[i-idxNow],1)}</b> ±${fmtN(rr.sigma*Math.sqrt(i-idxNow),1)}`;}};
+  const dflt=`Nu <b>${cum[idxNow]}</b>${proj?` · Prognos vid periodens slut <b>≈${fmtN(endProj,0)}</b> (${fmtN(Math.max(cum[idxNow],endProj-band),0)}–${fmtN(endProj+band,0)})`:''}${goalTotal!=null?` · ${lim?'Gräns':'Mål'} ${fmtN(goalTotal,0)}`:''}. Dra i diagrammet för detaljer.`;
+  const html=`<div class="card"><h3>Ackumulerat och prognos</h3><div class="sub">Linjär extrapolering av takten de senaste ${rr?rr.eff:28} dagarna</div>
+    <svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ackumulerat antal med prognos">${svg}</svg>
+    <div class="legend mono"><span style="--tc:${col}"><i></i>Ackumulerat</span><span style="--tc:var(--cy)"><i></i>Prognos</span><span style="--tc:var(--ink2)"><i></i>Förra perioden</span>${goalTotal!=null?`<span style="--tc:${lim?'var(--danger)':'var(--ok)'}"><i></i>${lim?'Gränskurva':'Målkurva'}</span>`:''}</div>
+    <div class="info" id="cxi-${id}" aria-live="polite">${dflt}</div></div>`;
+  return {html,endProj,band,goalTotal,cum:cum[idxNow],D,idxNow,proj:!!proj};
+}
+
+function trendInfo(ents){
+  const wk=weekCountsBack(ents,26),comp=wk.slice(0,25),m4=mean(comp.slice(-4)),m12=mean(comp.slice(-12)),rel=(m4-m12)/Math.max(m12,.5);
+  return {wk,comp,m4,m12,dir:rel>.1?1:rel<-.1?-1:0,reg:linreg(comp.slice(-12))};
+}
+function wkChart(id,ents,tr){
+  const W=360,H=200,L=30,R=12,T=16,B=24,pw=W-L-R,ph=H-T-B,NH=26,NF=4,N=NH+NF,sw=pw/N,now=new Date();
+  const ti=trendInfo(ents),wk=ti.wk,comp=ti.comp,lim=tr&&tr.kind==='limit',col=tr?`var(--c${tr.c})`:'var(--cy)';
+  let first=Infinity;for(const e of ents)if(e.ts<first)first=e.ts;
+  const enough=first!==Infinity&&Math.floor((dayOrd(sod(now))-dayOrd(new Date(first)))/7)>=4&&ents.length>=4;
+  const ma=(i,k)=>mean(comp.slice(i-k+1,i+1)),m4=[],m12=[];
+  for(let i=0;i<comp.length;i++){if(i>=3)m4[i]=ma(i,4);if(i>=11)m12[i]=ma(i,12);}
+  const reg=ti.reg,fc=[];for(let k=0;k<=NF;k++)fc.push(Math.max(0,reg.icpt+reg.slope*(12+k)));
+  const ymaxRaw=Math.max(1,...wk,...(enough?fc:[0]),tr&&tr.wmax?tr.wmax:0)*1.05,step=stepFor(ymaxRaw),top=Math.ceil(ymaxRaw/step)*step;
+  const cx=i=>L+sw*(i+.5),y=v=>T+ph*(1-v/top),bw=Math.min(14,sw*.62);
+  const line=(arr,stroke,dash)=>{let d='',st=false;arr.forEach((v,i)=>{if(v===undefined)return;d+=`${st?'L':'M'}${cx(i).toFixed(1)},${y(v).toFixed(1)}`;st=true;});return d?`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:''}/>`:'';};
+  let svg='';
+  for(let v=0;v<=top;v+=step)svg+=`<line class="g" x1="${L}" x2="${W-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="yl" x="${L-6}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
+  svg+=`<rect x="${(L+sw*(NH)).toFixed(1)}" y="${T}" width="${(sw*NF).toFixed(1)}" height="${ph}" fill="var(--cy)" fill-opacity=".06"/><text class="lab" x="${(L+sw*(NH+NF/2)).toFixed(1)}" y="${T-4}" text-anchor="middle" style="fill:var(--cy)">PROGNOS</text>`;
+  for(let i=0;i<NH;i++){const h=wk[i];if(!h)continue;svg+=`<rect x="${(cx(i)-bw/2).toFixed(1)}" y="${y(h).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-y(h)).toFixed(1)}" rx="2" fill="${col}" fill-opacity="${i===NH-1?.32:.62}"/>`;}
+  if(tr&&tr.wmax>0){const gc=lim?'var(--danger)':'var(--ok)';svg+=`<line x1="${L}" x2="${W-R}" y1="${y(tr.wmax).toFixed(1)}" y2="${y(tr.wmax).toFixed(1)}" stroke="${gc}" stroke-dasharray="5 4" stroke-width="1.4"/><text class="lab" x="${L+2}" y="${(y(tr.wmax)-4).toFixed(1)}" style="fill:${gc}">${lim?'Veckogräns':'Veckomål'} ${tr.wmax}</text>`;}
+  svg+=line(m12,'var(--cy)')+line(m4,'var(--warn)');
+  if(enough){
+    const rl=[];for(let j=0;j<12;j++)rl[13+j]=reg.icpt+reg.slope*j;for(let k=0;k<=NF;k++)rl[25+k]=fc[k];
+    svg+=line(rl.map(v=>v===undefined?undefined:Math.max(0,v)),'var(--ink)','4 3');
+    for(let k=0;k<=NF;k++)svg+=`<circle cx="${cx(25+k).toFixed(1)}" cy="${y(fc[k]).toFixed(1)}" r="3" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>`;
+    svg+=`<text class="lab" x="${(cx(N-1)).toFixed(1)}" y="${(y(fc[NF])-7).toFixed(1)}" text-anchor="end">≈${fmtN(fc[NF],1)}</text>`;
+  }
+  for(let i=0;i<N;i++){if((25-i)%4!==0)continue;const ws=addDays(monday(now),(i-25)*7);svg+=`<text class="xl" x="${cx(i).toFixed(1)}" y="${H-7}" text-anchor="${i>=N-1?'end':'middle'}">v${isoWeek(ws)}</text>`;}
+  svg+=`<line y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-opacity=".55" class="cxl" style="display:none"/><circle class="cxd" r="3.5" fill="var(--ink)" style="display:none"/><rect data-cx="${id}" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" style="touch-action:pan-y"/>`;
+  cxData[id]={W,L,pw,n:N,mode:'slot',xAt:cx,yAt:i=>y(i<NH?wk[i]:enough?fc[i-25]:0),txt:i=>{const ws=addDays(monday(now),(i-25)*7),hd=`<b>Vecka ${isoWeek(ws)}</b> · `;
+    if(i<NH)return hd+`<b>${wk[i]}</b>${i===NH-1?' (pågår)':''}${m4[i]!==undefined?` · MA4 ${fmtN(m4[i])}`:''}${m12[i]!==undefined?` · MA12 ${fmtN(m12[i])}`:''}`;
+    return enough?hd+`Prognos <b>≈${fmtN(fc[i-25],1)}</b>`:hd+'För lite data för prognos';}};
+  const d=ti.dir,good=sem(d,lim),word=d>0?'Uppåt':d<0?'Nedåt':'Stabil',why=d===0?'MA4 ≈ MA12':d>0?'MA4 över MA12':'MA4 under MA12';
+  const note=enough?`<span class="badge ${good}">${arrow(d)} ${word}</span> <span class="mono">${why} · trend ${sgn(reg.slope,2)}/vecka · R² ${fmtN(reg.r2,2)}</span>`:`<span class="mono fl">Minst 4 veckors data krävs för prognos</span>`;
+  return `<div class="card"><h3>Veckotrend och prognos</h3><div class="sub">26 veckor bakåt och 4 veckor framåt (linjär regression på de 12 senaste)</div>
+    <svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Antal per vecka med glidande medelvärden och prognos">${svg}</svg>
+    <div class="legend mono"><span style="--tc:${col}"><i></i>Per vecka</span><span style="--tc:var(--warn)"><i></i>MA4</span><span style="--tc:var(--cy)"><i></i>MA12</span><span style="--tc:var(--ink)"><i></i>Trend/prognos</span></div>
+    <div class="sigrow">${note}</div><div class="info hint" id="cxi-${id}" aria-live="polite">Dra i diagrammet för detaljer.</div></div>`;
+}
+
+function forecastTable(ents,tr){
+  const {rate,sigma}=runRate(ents),today=sod(new Date()),lim=tr&&tr.kind==='limit';
+  const rows=[['week','Veckan ut'],['month','Månaden ut'],['quarter','Kvartalet ut'],['year','Året ut']].map(([k,l])=>{
+    const r=range(k,0),D=dayOrd(addDays(r.end,-1))-dayOrd(r.start)+1,cur=ents.filter(e=>e.ts>=+r.start&&e.ts<+r.end).length,rem=Math.max(0,dayOrd(addDays(r.end,-1))-dayOrd(today));
+    const p=cur+rate*rem,b=sigma*Math.sqrt(rem),goal=(tr&&tr.wmax>0)?tr.wmax*D/7:null;
+    let st='<span class="fl mono">–</span>';
+    if(goal!==null){
+      if(lim)st=p>goal?`<span class="dn mono">☠︎ +${fmtN(p-goal,0)} över</span>`:`<span class="up mono">✓ ${fmtN(goal-p,0)} kvar</span>`;
+      else st=p>=goal?`<span class="up mono">✓ når målet</span>`:`<span class="dn mono">▼ saknar ${fmtN(goal-p,0)}</span>`;
+    }
+    return `<div class="pr"><span>${l}</span><span class="mono">${cur}</span><span class="mono">≈${fmtN(p,0)} <em>±${fmtN(b,0)}</em></span><span class="mono">${goal!==null?fmtN(goal,0):'–'}</span>${st}</div>`;
+  }).join('');
+  return `<div class="card"><h3>Prognoser</h3><div class="sub">Hittills, väntat slutresultat (±1σ) och ${tr?(lim?'gräns':'mål'):'mål'}. Bygger på takten ${fmtN(rate*7)} per vecka.</div>
+    <div class="ptab"><div class="pr ph"><span></span><span>Nu</span><span>Prognos</span><span>${tr&&lim?'Gräns':'Mål'}</span><span>Status</span></div>${rows}</div></div>`;
+}
+
+function kpiHTML(o){return `<div class="kpi"><div class="k">${o.k}</div><div class="v mono ${o.cls||''}">${o.v}</div><div class="d mono ${o.dcls||'fl'}">${o.d||'&nbsp;'}</div></div>`;}
+
+function statsView(){
+  if(!S.trackers.length)return `<div class="card empty">Lägg till en räknare under Inställningar först.</div>`;
+  if(ui.filter!=='all'&&!trk(ui.filter))ui.filter='all';
+  const kind=ui.period,off=kind==='all'?0:ui.offset,r=range(kind,off),now=new Date();
+  const tr=ui.filter==='all'?null:trk(ui.filter),lim=tr&&tr.kind==='limit';
+  const allEnts=S.entries.filter(e=>trk(e.t));
+  const ents=tr?allEnts.filter(e=>e.t===tr.id):allEnts;
+  const inR=ents.filter(e=>e.ts>=+r.start&&e.ts<+r.end);
+  charts={};cxData={};
+  const per=[['week','Vecka'],['month','Månad'],['quarter','Kvartal'],['year','År'],['all','Totalt']];
+  let html=demoBanner()+`<div class="term">`;
+  html+=`<div class="seg-ctl" role="group" aria-label="Period">${per.map(([k,l])=>`<button data-act="period" data-k="${k}" aria-pressed="${kind===k}">${l}</button>`).join('')}</div>`;
+  if(kind==='all')html+=`<div class="navr"><div class="lbl mono">${esc(r.label)}</div></div>`;
+  else html+=`<div class="navr"><button data-act="nav" data-d="-1" aria-label="Föregående period">‹</button><div class="lbl mono">${esc(r.label)}</div><button data-act="nav" data-d="1" aria-label="Nästa period" ${off>=0?'disabled':''}>›</button></div>`;
+  html+=tapeHTML(allEnts);
+
+  // jämförelse mot föregående period (samma antal dagar om perioden pågår)
+  let prevN=null;
+  if(kind!=='all'){const pr=range(kind,off-1);let pe=+pr.end;if(off===0)pe=Math.min(pe,+pr.start+(Date.now()-+r.start));prevN=ents.filter(e=>e.ts>=+pr.start&&e.ts<pe).length;}
+  const cc=cumChart('cum',kind,r,off,ents,tr);
+  const n=inR.length,ti=trendInfo(ents),rr=runRate(ents),sk=streaks(ents);
+  const elapsed=kind==='all'?Math.max(1,dayOrd(sod(now))-dayOrd(r.start)+1):Math.max(1,Math.min(cc.D,cc.idxNow+1));
+  const active=new Set(inR.map(e=>dkey(new Date(e.ts)))).size;
+  const wk12=ti.comp.slice(-12),sd=stdev(wk12),cv=mean(wk12)>0?sd/mean(wk12):0;
+  const wk52=weekCountsBack(ents,52);let bw=0,bi=51;wk52.forEach((v,i)=>{if(v>bw){bw=v;bi=i;}});
+  const kp=[];
+  kp.push({k:'Antal',v:n,d:prevN===null?'':`${arrow(n-prevN)} ${sgn(n-prevN)} mot ${esc(r.prev)}`,dcls:sem(n-prevN,lim)});
+  if(cc.proj)kp.push({k:'Prognos slut',v:'≈'+fmtN(cc.endProj,0),d:`${fmtN(Math.max(cc.cum,cc.endProj-cc.band),0)}–${fmtN(cc.endProj+cc.band,0)} (±1σ)`,cls:'cy'});
+  else kp.push({k:'Snitt per dag',v:fmtN(n/Math.max(1,elapsed),2),d:`${elapsed} dagar`});
+  kp.push({k:'Takt per vecka',v:fmtN(rr.rate*7),d:`${arrow(ti.dir)} ${ti.dir>0?'uppåt':ti.dir<0?'nedåt':'stabil'} (MA4/MA12)`,dcls:sem(ti.dir,lim)});
+  if(cc.goalTotal!=null){
+    const exp=cc.goalTotal*(elapsed/cc.D),diff=n-exp;
+    if(lim)kp.push({k:'Marginal till gräns',v:cc.goalTotal-n>=0?fmtN(cc.goalTotal-n,0):'☠︎ '+fmtN(n-cc.goalTotal,0)+' över',cls:cc.goalTotal-n>=0?'':'dn',d:`gräns ${fmtN(cc.goalTotal,0)} · ${diff>0?'före':'efter'} plan ${sgn(diff,1)}`,dcls:sem(diff,true)});
+    else kp.push({k:'Mot mål',v:`${fmtN(n/Math.max(.1,cc.goalTotal)*100,0)} %`,d:`mål ${fmtN(cc.goalTotal,0)} · ${diff>=0?'före':'efter'} plan ${sgn(diff,1)}`,dcls:sem(diff,false)});
+  }else kp.push({k:'Mål',v:'–',d:tr?'Sätt mål i Inställningar':'Välj en räknare'});
+  kp.push({k:'Aktiva dagar',v:`${fmtN(active/Math.max(1,elapsed)*100,0)} %`,d:`${active} av ${elapsed} dagar`});
+  kp.push({k:'Jämnhet',v:cv<.3?'Hög':cv<.6?'Medel':'Låg',d:`σ ${fmtN(sd,1)} per vecka`});
+  kp.push({k:'Bästa vecka',v:bw,d:bw?`v${isoWeek(addDays(monday(now),(bi-51)*7))} · senaste året`:'–'});
+  kp.push({k:'Svit nu',v:`${sk.cur} d`,d:`längsta ${sk.best} d`});
+  html+=`<div class="kpis">${kp.map(kpiHTML).join('')}</div>`;
+
+  html+=cc.html;
+  const B=makeBuckets(kind,r);fillBuckets(B,inR);
+  const ttl={week:'per dag',month:'per dag',quarter:'per vecka',year:'per månad',all:'per år'}[kind];
+  html+=`<div class="card"><h3>Volym ${ttl}</h3><div class="sub">${inR.length} ${inR.length===1?'registrering':'registreringar'} i perioden</div>${barsHTML('main',B,{vals:B.length<=14,H:90})}</div>`;
+  html+=wkChart('wk',ents,tr);
+  html+=forecastTable(ents,tr);
+  html+=breakdownHTML(inR);
+  if(kind!=='week'){
+    const Wd=catBuckets(7,DOW,DOWL,d=>dowIdx(d),inR);
+    html+=`<div class="card"><h3>Veckodag</h3><div class="sub">Vilka dagar det händer mest</div>${barsHTML('dow',Wd,{vals:true,H:90,legend:false})}</div>`;
+  }
+  const Tb=catBuckets(4,['Natt','Morgon','Dag','Kväll'],['natt 00–06','förmiddag 06–12','eftermiddag 12–18','kväll 18–24'],d=>Math.floor(d.getHours()/6),inR);
+  html+=`<div class="card"><h3>Tid på dygnet</h3><div class="sub">Natt 0–6, morgon 6–12, dag 12–18, kväll 18–24</div>${barsHTML('tod',Tb,{vals:true,H:90,legend:false})}</div>`;
+  if(kind==='year')html+=heatHTML(r,ents);
+  return html+`</div>`;
+}
+function wireCharts(){
+  document.querySelectorAll('rect[data-cx]').forEach(rc=>{
+    const mv=ev=>{
+      const id=rc.dataset.cx,cd=cxData[id];if(!cd)return;
+      const svg=rc.ownerSVGElement,box=svg.getBoundingClientRect();if(!box.width)return;
+      const vx=(ev.clientX-box.left)/box.width*cd.W;
+      let i=cd.mode==='slot'?Math.floor((vx-cd.L)/(cd.pw/cd.n)):Math.round((vx-cd.L)/cd.pw*(cd.n-1));
+      i=Math.max(0,Math.min(cd.n-1,i));
+      const ln=svg.querySelector('.cxl'),dt=svg.querySelector('.cxd'),xx=cd.xAt(i).toFixed(1);
+      ln.setAttribute('x1',xx);ln.setAttribute('x2',xx);ln.style.display='';
+      dt.setAttribute('cx',xx);dt.setAttribute('cy',cd.yAt(i).toFixed(1));dt.style.display='';
+      const info=$('#cxi-'+id);info.classList.remove('hint');info.innerHTML=cd.txt(i);
+    };
+    rc.addEventListener('pointerdown',mv);rc.addEventListener('pointermove',mv);
+  });
+}
+
+/* ---------- Rendering: inställningar ---------- */
+function settingsView(){
+  const eds=S.trackers.map((t,i)=>`<div class="ed" data-id="${t.id}" style="--tc:var(--c${t.c})">
+    <div class="r1">
+      <div style="flex:1"><label class="lbl2" for="en-${t.id}" style="margin-top:0">Namn</label><input type="text" id="en-${t.id}" data-f="name" value="${esc(t.name)}" maxlength="24" autocomplete="off"></div>
+    </div>
+    <div class="lbl2">Typ av räknare</div>
+    <div class="seg-ctl" role="group" aria-label="Typ av räknare"><button data-act="kind" data-id="${t.id}" data-k="goal" aria-pressed="${t.kind!=='limit'}">Mål, mer är bra</button><button data-act="kind" data-id="${t.id}" data-k="limit" aria-pressed="${t.kind==='limit'}">Gräns, mindre är bra</button></div>
+    <div class="lbl2">Ikon</div>
+    <div class="sw icons" role="group" aria-label="Ikon för ${esc(t.name)}">${Object.keys(ICONS).map(k=>`<button class="ip" data-act="icon" data-id="${t.id}" data-k="${k}" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-pressed="${t.ico===k}" aria-label="${ICONNAME[k]}">${iconHTML(k)}</button>`).join('')}</div>
+    <div class="lbl2">Färg</div>
+    <div class="sw" role="group" aria-label="Färg för ${esc(t.name)}">${[1,2,3,4,5,6,7,8].map(c=>`<button style="--sc:var(--c${c})" data-act="color" data-id="${t.id}" data-c="${c}" aria-pressed="${t.c===c}" aria-label="Färg ${c}"></button>`).join('')}</div>
+    <label for="et-${t.id}">Typer, separerade med komma (lämna tomt om du inte behöver typ)</label>
+    <input type="text" id="et-${t.id}" data-f="types" value="${esc(t.types.join(', '))}" maxlength="200" autocomplete="off">
+    <div class="two" style="grid-template-columns:1fr 1fr"><div><label for="em-${t.id}">${t.kind==='limit'?'Dagens gräns':'Dagens mål'}</label>
+    <input type="number" inputmode="numeric" min="0" max="99" id="em-${t.id}" data-f="max" value="${t.max}"></div>
+    <div><label for="ew-${t.id}">${t.kind==='limit'?'Veckogräns':'Veckomål'}</label>
+    <input type="number" inputmode="numeric" min="0" max="99" id="ew-${t.id}" data-f="wmax" value="${t.wmax}"></div></div>
+    <p class="sub" style="margin:6px 0 0">${t.kind==='limit'?'0 betyder ingen gräns. Kortet blir gult när du närmar dig gränsen och rött med dödskalle när du går över. Du varnas också när du registrerar fler.':'0 betyder inget mål. Du varnas om du registrerar fler än dagens mål. Veckomålet visas som framsteg på startsidan.'}</p>
+    <label for="ed-${t.id}">Standardtyp vid snabbregistrering</label>
+    <input type="text" id="ed-${t.id}" data-f="def" value="${esc(t.def||'')}" maxlength="24" autocomplete="off" placeholder="Första typen">
+    <div class="acts">
+      <button class="mini" data-act="up" data-id="${t.id}" aria-label="Flytta upp" ${i===0?'disabled':''}>↑</button>
+      <button class="mini" data-act="down" data-id="${t.id}" aria-label="Flytta ner" ${i===S.trackers.length-1?'disabled':''}>↓</button>
+      <button class="btn danger" data-act="deltracker" data-id="${t.id}" style="flex:1">Ta bort</button>
+    </div>
+  </div>`).join('');
+  const realEntries=S.entries.filter(e=>!e.d);
+  const backup=JSON.stringify({v:2,trackers:S.trackers,entries:realEntries});
+  return `<div class="h2" style="margin-top:4px">Appens namn</div>
+    <div class="card" style="padding:12px 16px"><input type="text" id="appname" value="${esc(appName)}" maxlength="24" autocomplete="off" placeholder="${DEF_NAME}" aria-label="Appens namn"><p class="sub" style="margin:8px 0 0">Visas som rubrik överst. På iPhone tas namnet på hemskärmsikonen från när du lägger till appen, så döp om den först.</p></div>
+    <div class="h2">Utseende</div>
+    <div class="seg-ctl" role="group" aria-label="Utseende">${[['auto','Som telefonen'],['light','Ljust'],['dark','Mörkt']].map(([k,l])=>`<button data-act="theme" data-k="${k}" aria-pressed="${themePref===k}">${l}</button>`).join('')}</div>
+    <div class="h2">Räknare</div>${eds}
+    ${S.trackers.length<8?`<button class="btn ghost full" data-act="addtracker">+ Lägg till räknare</button>`:`<p class="note">Högst 8 räknare.</p>`}
+    <div class="h2">Säkerhetskopia</div>
+    <div class="card" style="margin-top:0">
+      <p class="sub" style="margin-top:0">Allt sparas i den här webbläsaren på den här enheten, och ingen annan kan se det. Rensas webbläsarens data försvinner det också, så kopiera en säkerhetskopia då och då.</p>
+      <label class="lbl2" for="bk" style="margin-top:0">Din data (${realEntries.length} registreringar)</label>
+      <textarea id="bk" spellcheck="false">${esc(backup)}</textarea>
+      <div class="acts"><button class="btn" data-act="copybk">Kopiera</button></div>
+      <label class="lbl2" for="imp">Importera: klistra in en säkerhetskopia här eller välj fil</label>
+      <textarea id="imp" spellcheck="false" placeholder="Klistra in kopierad text"></textarea>
+      <input type="file" id="impfile" accept=".json,.txt,application/json,text/plain" style="margin-top:8px;max-width:100%">
+      <div class="acts"><button class="btn ghost" data-act="merge">Slå ihop</button><button class="btn danger" data-act="replace">Ersätt allt</button></div>
+    </div>
+    <div class="h2">Övrigt</div>
+    <div class="acts" style="margin-top:0">
+      <button class="btn ghost" data-act="${S.entries.some(e=>e.d)?'demo-off':'demo-on'}">${S.entries.some(e=>e.d)?'Ta bort exempeldata':'Ladda exempeldata'}</button>
+      <button class="btn danger" data-act="reset">Rensa allt</button>
+    </div>`;
+}
+
+/* ---------- Huvudrendering ---------- */
+function render(){
+  $('#today').textContent=cap(DOWL[dowIdx(new Date())])+' '+new Date().getDate()+' '+MON[new Date().getMonth()]+' '+new Date().getFullYear();
+  const v=$('#view');
+  v.innerHTML=ui.tab==='statistik'?statsView():ui.tab==='logg'?logView():ui.tab==='installningar'?settingsView():homeView();
+  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===ui.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(ui.tab==='statistik'){wireCharts();const hs=$('#heatscroll');if(hs&&ui.offset===0){const n=new Date(),col=Math.floor((dayOrd(n)-dayOrd(monday(new Date(n.getFullYear(),0,1))))/7);hs.scrollLeft=Math.max(0,col*13-hs.clientWidth/2);}}
+}
+function setTab(t){
+  ui.tab=t;try{history.replaceState(null,'','#'+t);}catch(e){try{location.hash=t;}catch(e2){}}
+  render();window.scrollTo(0,0);
+}
+
+/* ---------- Registrera ---------- */
+function toast(msg,actions,ms){
+  const el=$('#toast');clearTimeout(toastTimer);
+  el.innerHTML=`<span>${msg}</span>`+(actions||[]).map((a,i)=>`<button data-t="${i}">${esc(a.label)}</button>`).join('');
+  el.hidden=false;
+  el._a=actions||[];
+  toastTimer=setTimeout(()=>{el.hidden=true;},ms||6000);
+}
+$('#toast').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const a=e.currentTarget._a[+b.dataset.t];e.currentTarget.hidden=true;clearTimeout(toastTimer);a.fn();});
+function quickAdd(id,force){
+  const t=trk(id);if(!t)return;
+  const why=force?null:blockReason(t);
+  if(why){
+    toast(`${esc(t.name)}: ${esc(why)}. Lägga till en till?`,[{label:'Lägg till',fn:()=>quickAdd(id,true)},{label:'Avbryt',fn:()=>{}}],10000);
+    return;
+  }
+  const e={id:uid(),t:id,ts:Date.now(),type:t.def||null,note:''};
+  S.entries.push(e);save();render();
+  try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
+  const el=$(`[data-tile="${id}"]`);if(el)el.classList.add('pop');
+  const wm=warnMsgs(t,dayCount(id,dkey(new Date())),weekCountFor(id,dkey(new Date())));
+  toast(`${esc(t.name)}${e.type?' · '+esc(e.type):''} registrerad ${fmtTime(new Date(e.ts))}${wm.length?'. '+wm.join('. '):''}`,[
+    {label:'Ångra',fn:()=>{S.entries=S.entries.filter(x=>x.id!==e.id);save();render();}},
+    {label:'Ändra',fn:()=>openSheet({id:e.id})}
+  ],wm.length?10000:0);
+}
+function openSheet(o){
+  const entry=o.id?S.entries.find(e=>e.id===o.id):null;
+  const t=trk(entry?entry.t:o.tid);if(!t)return;
+  const today=dkey(new Date());
+  let d=entry?new Date(entry.ts):new Date(),touched=!!entry;
+  if(!entry&&o.date&&o.date!==today){const [y,m,dd]=o.date.split('-').map(Number);d=new Date(y,m-1,dd,12,0);touched=true;}
+  sh={tid:t.id,id:entry?entry.id:null,type:entry?entry.type:(t.def||null),touched,date:dkey(d),time:fmtTime(d),note:entry?entry.note:''};
+  renderSheet();
+}
+function syncSheet(){
+  if(!sh||!$('#f-date'))return;
+  sh.date=$('#f-date').value||sh.date;sh.time=$('#f-time').value||sh.time;sh.note=$('#f-note').value;
+}
+function renderSheet(){
+  const t=trk(sh.tid);if(!t)return closeSheet();
+  const entry=sh.id?S.entries.find(e=>e.id===sh.id):null;
+  const extra=sh.type&&!t.types.includes(sh.type)?[sh.type]:[];
+  const typeChips=(t.types.length||extra.length)?`<label>Typ</label><div class="tchips" role="group" aria-label="Typ">${[...t.types,...extra].map(x=>`<button class="chip" data-act="stype" data-v="${esc(x)}" aria-pressed="${sh.type===x}">${esc(x)}</button>`).join('')}<button class="chip" data-act="stype" data-v="" aria-pressed="${!sh.type}">Ingen typ</button></div>`:'';
+  const have=dayCount(t.id,sh.date,sh.id),dOver=t.max>0&&have>=t.max;
+  const wHave=weekCountFor(t.id,sh.date,sh.id),wOver=t.kind==='limit'&&t.wmax>0&&wHave>=t.wmax,over=dOver||wOver;
+  const warn=over?`<div class="warnbox" role="alert">${dOver?`Det finns redan ${have} ${have===1?'registrering':'registreringar'} av ${esc(t.name)} den här dagen. ${t.kind==='limit'?'Gränsen':'Målet'} är ${t.max}. `:''}${wOver?`Veckogränsen (${t.wmax}) är redan nådd den här veckan.`:''}</div>`:'';
+  const trChips=`<label>Räknare</label><div class="tchips" role="group" aria-label="Räknare">${S.trackers.map(x=>`<button class="chip" data-act="stracker" data-id="${x.id}" aria-pressed="${x.id===sh.tid}" style="--tc:var(--c${x.c})"><span class="dot"></span>${esc(x.name)}</button>`).join('')}</div>`;
+  $('#sheet-root').innerHTML=`<div class="scrim" data-act="closesheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${entry?'Ändra':'Registrera'} ${esc(t.name)}" style="--tc:var(--c${t.c})">
+    <div class="grab"></div><div class="sheet-h"><button class="txtbtn" data-act="closesheet">Avbryt</button><h2>${entry?'Ändra registrering':'Ny registrering'}</h2><span style="min-width:72px"></span></div>
+    <div class="sheet-body">
+    ${trChips}
+    <div class="two"><div><label for="f-date">Datum</label><input type="date" id="f-date" value="${sh.date}" max="${dkey(new Date())}"></div><div><label for="f-time">Tid</label><input type="time" id="f-time" value="${sh.time}"></div></div>
+    ${typeChips}
+    <label for="f-note">Anteckning (valfri)</label><input type="text" id="f-note" maxlength="200" value="${esc(sh.note)}" autocomplete="off">
+    ${warn}
+    </div>
+    <div class="sheet-foot acts">${entry?`<button class="btn danger" data-act="delentry">Ta bort</button>`:''}<button class="btn" data-act="savesheet">${over?(entry?'Spara ändå':'Lägg till ändå'):(entry?'Spara':'Registrera')}</button></div>
+  </div>`;
+  $('#f-time').addEventListener('input',()=>{sh.touched=true;});
+  $('#f-date').addEventListener('input',()=>{sh.touched=true;});
+  $('#f-date').addEventListener('change',()=>{sh.touched=true;syncSheet();renderSheet();});
+}
+function closeSheet(){$('#sheet-root').innerHTML='';sh=null;}
+function saveSheet(){
+  syncSheet();
+  const t=trk(sh.tid);if(!t)return closeSheet();
+  let ts=Date.now();
+  if(sh.touched){
+    const [y,m,d]=(sh.date||'').split('-').map(Number),[hh,mm]=(sh.time||'').split(':').map(Number);
+    if(y&&m&&d){ts=new Date(y,m-1,d,Number.isFinite(hh)?hh:0,Number.isFinite(mm)?mm:0).getTime();}
+  }
+  const note=(sh.note||'').trim().slice(0,200);
+  if(sh.id){
+    const e=S.entries.find(x=>x.id===sh.id);if(e){e.t=t.id;e.ts=ts;e.type=sh.type||null;e.note=note;delete e.d;}
+  }else{
+    S.entries.push({id:uid(),t:t.id,ts,type:sh.type||null,note});
+    if(sh.type)t.def=sh.type;
+  }
+  const kd=dkey(new Date(ts));
+  save();closeSheet();
+  if(ui.tab==='logg'&&ui.logMode==='cal'){ui.calDay=kd;ui.calOff=Math.min(0,(new Date(ts).getFullYear()-new Date().getFullYear())*12+new Date(ts).getMonth()-new Date().getMonth());}
+  render();
+  toast(`${esc(t.name)} sparad ${esc(dayLabel(new Date(ts)).toLowerCase())}`);
+}
+
+/* ---------- Säkerhetskopia och exempeldata ---------- */
+function parseBackup(txt){
+  let o;try{o=JSON.parse(txt);}catch(e){return{err:'Texten är inte giltig. Kopiera hela säkerhetskopian igen.'};}
+  if(!o||!Array.isArray(o.trackers)||!Array.isArray(o.entries))return{err:'Hittar inga räknare eller registreringar i texten.'};
+  const trackers=o.trackers.filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string').map(cleanTracker);
+  const ids=new Set(trackers.map(t=>t.id));
+  const entries=o.entries.filter(e=>e&&typeof e.id==='string'&&ids.has(e.t)&&Number.isFinite(e.ts)).map(e=>({id:e.id,t:e.t,ts:e.ts,type:typeof e.type==='string'?e.type:null,note:typeof e.note==='string'?e.note.slice(0,200):''}));
+  return {trackers,entries};
+}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function addDemo(){
+  const rnd=mulberry(42),today=sod(new Date()),now=Date.now(),out=[];
+  const pick=(t)=>t.types.length?t.types[Math.min(t.types.length-1,Math.floor(Math.pow(rnd(),1.6)*t.types.length))]:null;
+  S.trackers.forEach((t,ti)=>{
+    for(let i=420;i>=0;i--){
+      const d=addDays(today,-i),w=dowIdx(d),mo=d.getMonth(),winter=(mo>=10||mo<=2);
+      let n=0,hours=[];
+      if(ti===0){if(rnd()<[.6,.25,.55,.2,.3,.5,.25][w]){n=1;hours=[rnd()<.5?6+Math.floor(rnd()*2):17+Math.floor(rnd()*3)];}}
+      else if(ti===1){if(rnd()<[.05,.1,.1,.15,.45,.5,.3][w]*(winter?1.4:.7)){n=1;hours=[19+Math.floor(rnd()*3)];}}
+      else if(ti===2){if(rnd()<.93){n=rnd()<.85?2:1;hours=[7,17];}}
+      else if(ti===3){if(rnd()<(winter?.12:.03)){n=1;hours=[7+Math.floor(rnd()*3)];}}
+      else if(ti===4){if(rnd()<[.02,.02,.02,.03,.08,.25,.25][w]){n=1;hours=[10+Math.floor(rnd()*3)];}}
+      else{if(rnd()<.15){n=1;hours=[12];}}
+      for(let k=0;k<n;k++){
+        const ts=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hours[k]||12,Math.floor(rnd()*50)).getTime();
+        if(ts>now)continue;
+        out.push({id:uid(),t:t.id,ts,type:pick(t),note:'',d:1});
+      }
+    }
+  });
+  S.entries.push(...out);save();
+}
+
+/* ---------- Händelser ---------- */
+function arm(btn,label,fn){
+  if(btn.dataset.armed){clearTimeout(+btn.dataset.armed);fn();return;}
+  const old=btn.textContent;btn.textContent=label;
+  btn.dataset.armed=String(setTimeout(()=>{btn.textContent=old;delete btn.dataset.armed;},4000));
+}
+function selectBar(root,i){
+  const B=charts[root.dataset.chartroot];if(!B)return;
+  root.querySelectorAll('.col').forEach(c=>c.classList.toggle('on',+c.dataset.i===i));
+  const info=$('.info',root);info.classList.remove('hint');info.innerHTML=infoText(B[i]);
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id;
+  switch(a){
+    case 'tab':setTab(b.dataset.tab);break;
+    case 'quick':quickAdd(id);break;
+    case 'more':openSheet({tid:id});break;
+    case 'edit':openSheet({id});break;
+    case 'closesheet':closeSheet();break;
+    case 'theme':themePref=b.dataset.k;try{localStorage.setItem(THEME_KEY,themePref);}catch(e){}applyTheme();render();break;
+    case 'toggleedit':ui.editList=!ui.editList;render();break;
+    case 'quickdel':{const e=S.entries.find(x=>x.id===id);if(!e)break;S.entries=S.entries.filter(x=>x.id!==id);save();render();const tt=trk(e.t);toast(`${esc(tt?tt.name:'Registrering')} borttagen`,[{label:'Ångra',fn:()=>{S.entries.push(e);save();render();}}],8000);break;}
+    case 'stracker':{syncSheet();const t=trk(id);sh.tid=id;if(!t.types.includes(sh.type))sh.type=t.def||null;renderSheet();break;}
+    case 'logmode':ui.logMode=b.dataset.k;render();break;
+    case 'calnav':ui.calOff=Math.min(0,ui.calOff+Number(b.dataset.d));ui.calDay=ui.calOff===0?dkey(new Date()):null;render();break;
+    case 'calday':ui.calDay=b.dataset.k;render();{const c=$('.card h3');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',behavior:'smooth'});}break;
+    case 'addday':openSheet({tid:id,date:b.dataset.k});break;
+    case 'stype':sh.type=b.dataset.v||null;document.querySelectorAll('[data-act="stype"]').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||null)===sh.type)));break;
+    case 'savesheet':saveSheet();break;
+    case 'delentry':{const eid=sh.id;closeSheet();const e=S.entries.find(x=>x.id===eid);S.entries=S.entries.filter(x=>x.id!==eid);save();render();toast('Registreringen är borttagen',[{label:'Ångra',fn:()=>{if(e){S.entries.push(e);save();render();}}}]);break;}
+    case 'period':ui.period=b.dataset.k;ui.offset=0;render();break;
+    case 'nav':ui.offset=Math.min(0,ui.offset+Number(b.dataset.d));render();break;
+    case 'filter':ui.filter=id;render();break;
+    case 'logfilter':ui.logFilter=id;ui.logLimit=60;render();break;
+    case 'logmore':ui.logLimit+=60;render();break;
+    case 'col':selectBar(b.closest('[data-chartroot]'),+b.dataset.i);break;
+    case 'cell':{
+      document.querySelectorAll('.hg .cell.on').forEach(c=>c.classList.remove('on'));b.classList.add('on');
+      const k=b.dataset.k,o=heatMap[k],[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);
+      const parts=o?S.trackers.filter(t=>o.counts[t.id]).map(t=>`${esc(t.name)} ${o.counts[t.id]}`):[];
+      const el=$('#heatinfo');el.classList.remove('hint');
+      el.innerHTML=`<b>${cap(DOWL[dowIdx(dt)])} ${d} ${MON[m-1]}</b>: ${o?o.total:0} ${o&&o.total===1?'registrering':'registreringar'}${parts.length?' ('+parts.join(' · ')+')':''}`;break;}
+    case 'demo-on':addDemo();render();toast('Exempeldata tillagd. Du kan ta bort den när som helst.');break;
+    case 'demo-off':S.entries=S.entries.filter(e=>!e.d);save();render();toast('Exempeldata borttagen');break;
+    case 'kind':{const t=trk(id);t.kind=b.dataset.k==='limit'?'limit':'goal';save();render();break;}
+    case 'icon':{const t=trk(id);t.ico=b.dataset.k;save();render();break;}
+    case 'color':{const t=trk(id);t.c=Number(b.dataset.c);save();render();break;}
+    case 'up':case 'down':{const i=S.trackers.findIndex(t=>t.id===id),j=a==='up'?i-1:i+1;if(j>=0&&j<S.trackers.length){[S.trackers[i],S.trackers[j]]=[S.trackers[j],S.trackers[i]];save();render();}break;}
+    case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;S.trackers.push({id:uid(),name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();render();const els=document.querySelectorAll('.ed');const last=els[els.length-1];if(last){if(last.scrollIntoView)last.scrollIntoView({block:'center'});const inp=$('[data-f="name"]',last);inp.focus();inp.select();}break;}
+    case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';save();render();});break;}
+    case 'copybk':{const ta=$('#bk');ta.select();let ok=false;
+      const fin=()=>toast(ok?'Säkerhetskopian är kopierad':'Markerad. Tryck länge och välj Kopiera.');
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(()=>{ok=true;fin();},()=>{try{ok=document.execCommand('copy');}catch(e){}fin();});}
+      else{try{ok=document.execCommand('copy');}catch(e){}fin();}
+      break;}
+    case 'merge':case 'replace':{
+      const p=parseBackup($('#imp').value);
+      if(p.err){toast(esc(p.err));break;}
+      const doIt=()=>{
+        if(a==='replace'){S={v:2,trackers:p.trackers.length?p.trackers:defaults().trackers,entries:p.entries};}
+        else{const ti=new Set(S.trackers.map(t=>t.id)),ei=new Set(S.entries.map(e=>e.id));p.trackers.forEach(t=>{if(!ti.has(t.id))S.trackers.push(t);});p.entries.forEach(e=>{if(!ei.has(e.id))S.entries.push(e);});}
+        save();render();toast(`Importerade ${p.entries.length} registreringar`);
+      };
+      if(a==='replace')arm(b,`Bekräfta: ersätter allt`,doIt);else doIt();
+      break;}
+    case 'reset':arm(b,'Bekräfta: raderar allt',()=>{S=defaults();save();ui.filter='all';ui.logFilter='all';render();toast('Allt är rensat');});break;
+  }
+});
+document.addEventListener('change',ev=>{
+  const el=ev.target;
+  if(el.id==='appname'){appName=(el.value.trim()||DEF_NAME).slice(0,24);el.value=appName;try{localStorage.setItem(NAME_KEY,appName);}catch(e){}applyName();toast('Namnet är ändrat');return;}
+  if(el.id==='impfile'&&el.files&&el.files[0]){const fr=new FileReader();fr.onload=()=>{$('#imp').value=String(fr.result||'');toast('Filen är inläst. Välj Slå ihop eller Ersätt allt.');};fr.readAsText(el.files[0]);return;}
+  const f=el.dataset&&el.dataset.f;if(!f)return;
+  const card=el.closest('.ed');if(!card)return;const t=trk(card.dataset.id);if(!t)return;
+  if(f==='name')t.name=(el.value.trim()||'Utan namn').slice(0,24);
+  else if(f==='wmax'){const n=Math.min(99,Math.max(0,Math.floor(Number(el.value))||0));t.wmax=n;el.value=n;}
+  else if(f==='max'){const n=Math.min(99,Math.max(0,Math.floor(Number(el.value))||0));t.max=n;el.value=n;}
+  else if(f==='types'||f==='def'){
+    const typesEl=$('[data-f="types"]',card),defEl=$('[data-f="def"]',card);
+    t.types=[...new Set(typesEl.value.split(',').map(x=>x.trim().slice(0,24)).filter(Boolean))];
+    const dv=defEl.value.trim();t.def=t.types.includes(dv)?dv:(t.types[0]||null);
+    if(dv&&!t.types.includes(dv))defEl.value=t.def||'';
+  }
+  save();
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sh)closeSheet();});
+window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==ui.tab){ui.tab=h;render();}}catch(e){}});
+
+applyTheme();applyName();S=load();save();render();
+
+/* PWA: offline-cache och beständig lagring */
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+</script>
+</body>
+</html>
