@@ -137,6 +137,11 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .help details[open] summary::after{transform:rotate(-135deg)}
 .help .hbody{padding:0 16px 14px;font-size:15px;line-height:1.45;color:var(--ink2)}
 .help .hbody p{margin:0 0 8px}.help .hbody p:last-child{margin-bottom:0}
+.fb textarea{font-family:inherit;width:100%;min-height:110px;padding:10px 12px;border-radius:10px;border:0;background:var(--surface2);resize:vertical;font-size:16px}
+.stars{display:flex;gap:4px}
+.stars button{font-size:30px;line-height:1;min-width:48px;min-height:48px;color:var(--warn);background:transparent}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2);margin-top:10px;line-height:1.35}
+.chk input{margin-top:2px;width:20px;height:20px;flex:none}
 .card.factory{box-shadow:inset 0 0 0 2px var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface));margin-top:12px;padding:14px 16px}
 .card.factory>b{font-size:17px;color:var(--danger)}
 .card.factory p{font-size:15px;line-height:1.4;margin:8px 0 0}
@@ -398,6 +403,17 @@ function backupDue(){
   return !(now<Number(lsGet(SNOOZE_KEY))||0);
 }
 function backupDays(){const ref=Number(lsGet(BK_KEY))||Number(lsGet(SINCE_KEY))||Date.now();return Math.floor((Date.now()-ref)/864e5);}
+const APP_VERSION='1.0',FB_TO=['pontus.hellgren','gmail.com'].join('@');
+const FB_TYPES=[['bug','Buggrapport'],['idea','Förslag'],['opinion','Tycker till']];
+function fbState(){if(!ui.fb)ui.fb={type:'idea',rating:0,text:'',tech:true};return ui.fb;}
+function fbBuild(){
+  const f=fbState(),tl=(FB_TYPES.find(x=>x[0]===f.type)||FB_TYPES[1])[1];
+  const subject=`[${appName||'Mina mål'}] ${tl}${f.rating?` – betyg ${f.rating}/5`:''}`;
+  let body=`Typ: ${tl}\n`+(f.rating?`Betyg: ${f.rating} av 5\n`:'')+`\n${(f.text||'').trim()}\n`;
+  if(f.tech){let sa=false;try{sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){}
+    body+=`\n---\nTeknisk info (inga registreringar ingår)\nAppversion: ${APP_VERSION}\nWebbläsare: ${navigator.userAgent}\nSkärm: ${window.innerWidth}x${window.innerHeight}\nInstallerad på hemskärmen: ${sa?'ja':'nej'}\nSpråk: ${navigator.language||''}\n`;}
+  return {subject,body,url:'mailto:'+FB_TO+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
+}
 const NOTICE_KEY='raknaren.notice';
 let notice=null,noticeChecked=0;
 function checkNotice(force){
@@ -1000,8 +1016,25 @@ function settingsView(){
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
       <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
       <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Överst kan du döpa om hela appen.</p></div></details>
-      <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Det du registrerar och ställer in <b>skickas aldrig någonstans</b>, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>${document.querySelector('meta[name="mina-mal-stats"]')?'Besök räknas anonymt (antal besökare och sidvisningar, utan cookies), så att den som driver appen kan se ungefär hur många som använder den. Inget av det du registrerar ingår. ':''}Appen kontrollerar också om det finns ett meddelande från den som driver den, till exempel om appen ska flyttas eller läggas ner. Då hämtas bara en liten textfil, och inget om dig skickas med.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
+      <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Det du registrerar och ställer in <b>skickas aldrig någonstans</b>, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>${document.querySelector('meta[name="mina-mal-stats"]')?'Besök räknas anonymt (antal besökare och sidvisningar, utan cookies), så att den som driver appen kan se ungefär hur många som använder den. Inget av det du registrerar ingår. ':''}Feedback skickas bara om du själv väljer det, via ditt eget e-postprogram. Appen kontrollerar också om det finns ett meddelande från den som driver den, till exempel om appen ska flyttas eller läggas ner. Då hämtas bara en liten textfil, och inget om dig skickas med.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
       <details class="important" open><summary>⚠ Viktigt: din data kan försvinna</summary><div class="hbody"><div class="hnote"><b>Ta en säkerhetskopia då och då.</b>Datan finns bara i webbläsarens lagring på den här telefonen. Det finns ingen molnkopia.</div><p><b>Det här raderar allt:</b> att rensa webbplatsdata eller cookies (på iPhone heter knappen "Rensa historik och webbplatsdata"), att avinstallera appen och att byta telefon. Att bara rensa listan över besökta sidor räcker oftast inte, men man kan inte alltid se skillnaden, så var försiktig.</p><p><b>iPhone:</b> Safari kan rensa lagringen för en webbplats som du inte har öppnat på ungefär en vecka. Lägg därför appen på hemskärmen, så är risken mindre.</p><p><b>Hemskärmen:</b> appen på hemskärmen har normalt egen lagring, skild från Safari. Det du registrerat i Safari följer alltså inte med. Flytta det med en säkerhetskopia.</p><p><b>Så gör du:</b> gå till Inställningar och tryck på Dela eller spara fil. Välj Mail och skicka till dig själv, eller spara i Filer. Du kan också kopiera texten och spara den i anteckningar. På en ny telefon klistrar du in den eller väljer filen under Importera.</p><p>Lägg appen på hemskärmen: på iPhone Dela, sedan Lägg till på hemskärmen. På Android menyn i Chrome, sedan Installera app.</p></div></details>
+    </div>
+    <div class="h2">Om appen</div>
+    <div class="card" style="padding:14px 16px">
+      <div style="font-size:17px;font-weight:600">${esc(appName)}</div>
+      <div class="sub" style="margin-top:2px">Utvecklad av Snowstar · version ${APP_VERSION}</div>
+      <div class="acts"><button class="btn" data-act="fb-open">${ui.fbOpen?'Stäng formuläret':'Ge feedback eller rapportera bugg'}</button></div>
+      ${ui.fbOpen?(()=>{const f=fbState();return `<div class="fb">
+        <div class="lbl2" style="margin-top:12px">Vad gäller det?</div>
+        <div class="seg-ctl" role="group" aria-label="Typ">${FB_TYPES.map(([k,l])=>`<button data-act="fb-type" data-k="${k}" aria-pressed="${f.type===k}">${l}</button>`).join('')}</div>
+        <div class="lbl2">Betyg på appen (valfritt)</div>
+        <div class="stars" role="group" aria-label="Betyg 1 till 5">${[1,2,3,4,5].map(n=>`<button data-act="fb-rate" data-k="${n}" aria-pressed="${f.rating>=n}" aria-label="${n} av 5">${f.rating>=n?'★':'☆'}</button>`).join('')}</div>
+        <label class="lbl2" for="fbtext">Meddelande</label>
+        <textarea id="fbtext" maxlength="1000" placeholder="${f.type==='bug'?'Vad hände, och vad hade du väntat dig?':f.type==='idea'?'Vad skulle göra appen bättre?':'Vad tycker du om appen?'}">${esc(f.text)}</textarea>
+        <label class="chk"><input type="checkbox" id="fbtech" ${f.tech?'checked':''}> Bifoga teknisk info (webbläsare, skärmstorlek, appversion). Aldrig dina registreringar.</label>
+        <div class="acts"><button class="btn" data-act="fb-send">Skicka via e-post</button><button class="btn ghost" data-act="fb-copy">Kopiera text</button></div>
+        <p class="sub" style="margin:8px 0 0">Det öppnar din e-postapp med ett färdigt utkast. Inget skickas förrän du själv trycker på Skicka där. Din e-postadress syns för mottagaren. Fungerar det inte, använd Kopiera text.</p>
+      </div>`;})():''}
     </div>
     <div class="h2">Övrigt</div>
     <div class="acts" style="margin-top:0">
@@ -1209,6 +1242,15 @@ document.addEventListener('click',ev=>{
     case 'up':case 'down':{const i=S.trackers.findIndex(t=>t.id===id),j=a==='up'?i-1:i+1;if(j>=0&&j<S.trackers.length){[S.trackers[i],S.trackers[j]]=[S.trackers[j],S.trackers[i]];save();render();}break;}
     case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;S.trackers.push({id:uid(),name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();render();const els=document.querySelectorAll('.ed');const last=els[els.length-1];if(last){if(last.scrollIntoView)last.scrollIntoView({block:'center'});const inp=$('[data-f="name"]',last);inp.focus();inp.select();}break;}
     case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';save();render();});break;}
+    case 'fb-open':ui.fbOpen=!ui.fbOpen;render();break;
+    case 'fb-type':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;f.type=b.dataset.k;render();break;}
+    case 'fb-rate':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;const n=Number(b.dataset.k);f.rating=f.rating===n?0:n;render();break;}
+    case 'fb-send':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;
+      if(!f.text.trim()&&!f.rating){toast('Skriv något eller välj ett betyg först');break;}
+      try{location.href=fbBuild().url;}catch(e){toast('Kunde inte öppna e-postappen. Använd Kopiera text.');}break;}
+    case 'fb-copy':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;const o=fbBuild(),txt='Till: '+FB_TO+'\nÄmne: '+o.subject+'\n\n'+o.body;let ok=false;
+      const fin=()=>toast(ok?'Texten är kopierad. Klistra in den i ett mejl.':'Kunde inte kopiera automatiskt.');
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>{ok=true;fin();},()=>fin());}else{fin();}break;}
     case 'factory':ui.factory=true;render();setTimeout(()=>{const f=document.getElementById('fconf');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});},30);break;
     case 'factory-cancel':ui.factory=false;render();break;
     case 'factory-go':{const v=(($('#fconf')||{}).value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(v!=='ATERSTALL'){toast('Skriv ÅTERSTÄLL för att bekräfta');break;}factoryReset();break;}
@@ -1250,6 +1292,8 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const el=ev.target;
+  if(el&&el.id==='fbtext'){fbState().text=el.value;}
+  if(el&&el.id==='fbtech'){fbState().tech=!!el.checked;}
   if(el&&el.id==='fconf'){const g=document.getElementById('fgo');if(g)g.disabled=el.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()!=='ATERSTALL';}
 });
 document.addEventListener('change',ev=>{
