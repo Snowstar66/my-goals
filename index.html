@@ -237,6 +237,23 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .term .card h3{font:600 12px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--ink)}
 .term .card .sub{font-size:12px}
 .term .navr .lbl{font-size:14px;letter-spacing:.02em}
+.pick{margin-top:8px}
+.pcap{font-size:12px;color:var(--ink2);margin:0 2px 4px}
+.pbtn{width:100%;display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:12px;padding:0 14px;min-height:50px;box-shadow:inset 0 0 0 1.5px var(--cy);font-size:17px;font-weight:600;text-align:left}
+.pbtn .pn,.prow .pn{flex:1;min-width:0;overflow-wrap:anywhere}
+.pch{color:var(--ink2);font-size:14px}
+.pd{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.pstat{display:flex;align-items:center;justify-content:space-between;padding:8px 4px 2px;font-size:13px}
+.ps{display:inline-flex;align-items:center;gap:10px}
+.ps .spk{width:56px;height:18px}
+.ps .tv{font-size:17px;font-weight:600}
+.ps .tc{font-size:12px}
+.plist{margin-top:6px;background:var(--surface);border-radius:12px;overflow:hidden}
+.prow{width:100%;display:flex;align-items:center;gap:10px;padding:0 14px;min-height:50px;text-align:left;font-size:16px;border-top:.5px solid var(--sep,rgba(128,128,128,.3))}
+.prow:first-child{border-top:0}
+.prow[aria-selected="true"]{font-weight:600;background:var(--fill)}
+.pck{width:16px;color:var(--cy);font-weight:700;text-align:center}
+.phint{font-size:12px;color:var(--ink2);padding:8px 14px 10px}
 .tape{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-top:6px;scrollbar-width:none;scroll-snap-type:x proximity}
 .tape::-webkit-scrollbar{display:none}
 .tk{flex:none;scroll-snap-align:start;min-width:116px;background:var(--surface);border-radius:12px;padding:9px 11px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}
@@ -777,15 +794,22 @@ const sgn=(d,dec)=>(d>0?'+':d<0?'−':'')+fmtN(Math.abs(d),dec===undefined?0:dec
 
 function tapeHTML(allEnts){
   const now=new Date(),w0=+monday(now),span=Date.now()-w0,pw0=+addDays(monday(now),-7);
-  const item=(id,sym,list,tr)=>{
+  const item=(id,name,list,tr)=>{
     const cur=counts(list,w0,Date.now()+1),prev=counts(list,pw0,Math.min(w0,pw0+span)),d=cur-prev,lim=tr&&tr.kind==='limit';
     const a=weekCountsBack(list,12),mx=Math.max(1,...a);
     const pts=a.map((v,i)=>`${(i*56/11).toFixed(1)},${(17-(v/mx)*15).toFixed(1)}`).join(' ');
-    const col=tr?`var(--c${tr.c})`:'var(--cy)';
-    return `<button class="tk" data-act="filter" data-id="${id}" aria-pressed="${ui.filter===id}" aria-label="${esc(tr?tr.name:'Alla')}: ${cur} denna vecka, ${d>=0?'+':''}${d} mot förra veckan"><span class="sym">${esc(sym)}</span><svg class="spk" viewBox="0 0 56 18" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="tv mono">${cur}</span><span class="tc mono ${sem(d,lim)}">${arrow(d)} ${d>0?'+':d<0?'−':''}${Math.abs(d)}</span></button>`;
+    const col=tr?`var(--c${tr.c})`:'var(--ink2)';
+    return {id,name,cur,d,lim,pts,col,tr};
   };
-  const symOf=n=>(n.replace(/[^A-Za-zÅÄÖåäö]/g,'').slice(0,4)||'•').toUpperCase();
-  return `<div class="tape" role="group" aria-label="Välj räknare">${item('all','ALLA',allEnts,null)}${S.trackers.map(t=>item(t.id,symOf(t.name),allEnts.filter(e=>e.t===t.id),t)).join('')}</div>`;
+  const items=[item('all','Alla räknare',allEnts,null),...S.trackers.map(t=>item(t.id,t.name,allEnts.filter(e=>e.t===t.id),t))];
+  const stat=it=>`<span class="ps"><svg class="spk" viewBox="0 0 56 18" aria-hidden="true"><polyline points="${it.pts}" fill="none" stroke="${it.col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="tv mono">${it.cur}</span><span class="tc mono ${sem(it.d,it.lim)}">${arrow(it.d)} ${it.d>0?'+':it.d<0?'−':''}${Math.abs(it.d)}</span></span>`;
+  const dot=it=>`<i class="pd" style="background:${it.col}"></i>`;
+  const sel=items.find(i=>i.id===ui.filter)||items[0];
+  let h=`<div class="pick"><div class="pcap">Visar statistik för</div><button class="pbtn" data-act="pickopen" aria-haspopup="listbox" aria-expanded="${!!ui.pickOpen}">${dot(sel)}<span class="pn">${esc(sel.name)}</span><span class="pch">${ui.pickOpen?'▴':'▾'}</span></button>`;
+  if(ui.pickOpen){
+    h+=`<div class="plist" role="listbox" aria-label="Välj räknare">${items.map(it=>`<button role="option" class="prow" data-act="filter" data-id="${it.id}" aria-selected="${it.id===sel.id}">${dot(it)}<span class="pn">${esc(it.name)}</span>${stat(it)}<span class="pck">${it.id===sel.id?'✓':''}</span></button>`).join('')}<div class="phint">Siffrorna visar denna vecka jämfört med samma tid förra veckan.</div></div>`;
+  }else h+=`<div class="pstat"><span style="color:var(--ink2)">Denna vecka</span>${stat(sel)}</div>`;
+  return h+`</div>`;
 }
 
 function cumChart(id,kind,r,off,ents,tr){
@@ -1263,7 +1287,8 @@ document.addEventListener('click',ev=>{
     case 'delentry':{const eid=sh.id;closeSheet();const e=S.entries.find(x=>x.id===eid);S.entries=S.entries.filter(x=>x.id!==eid);save();render();toast('Registreringen är borttagen',[{label:'Ångra',fn:()=>{if(e){S.entries.push(e);save();render();}}}]);break;}
     case 'period':ui.period=b.dataset.k;ui.offset=0;render();break;
     case 'nav':ui.offset=Math.min(0,ui.offset+Number(b.dataset.d));render();break;
-    case 'filter':ui.filter=id;render();break;
+    case 'filter':ui.filter=id;ui.pickOpen=false;render();break;
+    case 'pickopen':ui.pickOpen=!ui.pickOpen;render();break;
     case 'logfilter':ui.logFilter=id;ui.logLimit=60;render();break;
     case 'logmore':ui.logLimit+=60;render();break;
     case 'col':selectBar(b.closest('[data-chartroot]'),+b.dataset.i);break;
