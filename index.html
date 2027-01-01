@@ -361,12 +361,12 @@ function applyName(){
 function applyTheme(){const r=document.documentElement;if(themePref==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',themePref);}
 function defaults(){
   return {v:2,trackers:[
-    {id:'t1',name:'Träning',ico:'dumbbell',c:1,max:2,wmax:4,types:['Gym','Löpning','Cykling','Skidor','Simning','Annat'],def:'Gym'},
-    {id:'t2',name:'Bastubad',ico:'flame',c:2,max:1,wmax:2,types:[],def:null},
-    {id:'t3',name:'Hundpromenad',ico:'paw',c:3,max:3,wmax:14,types:['Kort','Medel','Lång'],def:'Medel'},
-    {id:'t4',name:'Kallbad',ico:'snow',c:4,max:1,wmax:3,types:[],def:null},
-    {id:'t5',name:'Utflykt',ico:'mountain',c:5,max:1,wmax:1,types:['Vandring','Skidtur','Fiske'],def:'Vandring'},
-    {id:'t6',name:'Yoga',ico:'yoga',c:6,max:1,wmax:3,types:['Stretch','Yoga','Mobilitet'],def:'Yoga'}
+    {id:'t1',name:'Styrketräning',ico:'dumbbell',c:1,kind:'goal',max:1,wmax:2,types:['Gym','Hemma','Annat'],def:'Gym'},
+    {id:'t2',name:'Konditionsträning',ico:'run',c:2,kind:'goal',max:1,wmax:2,types:['Löpning','Cykling','Skidor','Simning','Annat'],def:'Löpning'},
+    {id:'t3',name:'Hundpromenad',ico:'paw',c:3,kind:'goal',max:2,wmax:14,types:['Kort','Medel','Lång'],def:'Medel'},
+    {id:'t4',name:'Utflykt',ico:'mountain',c:4,kind:'goal',max:1,wmax:2,types:['Vandring','Skidtur','Fiske'],def:'Vandring'},
+    {id:'t5',name:'Godisdag',ico:'candy',c:5,kind:'limit',max:1,wmax:2,types:[],def:null},
+    {id:'t6',name:'Yogastretch',ico:'yoga',c:6,kind:'goal',max:1,wmax:3,types:['Stretch','Yoga','Mobilitet'],def:'Stretch'}
   ],entries:[]};
 }
 const ICONS={
@@ -394,8 +394,8 @@ const ICONNAME={dumbbell:'Hantel',flame:'Låga',paw:'Tass',snow:'Snöflinga',mou
 const EMO={'🏋️':'dumbbell','🏋':'dumbbell','🧖':'flame','🐕':'paw','❄️':'snow','❄':'snow','🥾':'mountain','🧘':'yoga','⭐':'star'};
 const iconHTML=k=>ICONS[k]?`<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:`<span class="em">${esc(k)}</span>`;
 const normIco=v=>{v=String(v||'star');return ICONS[v]?v:(EMO[v]||Array.from(v).slice(0,2).join('')||'star');};
-const DEFMAX={t1:2,t2:1,t3:3,t4:1,t5:1,t6:1};
-const DEFWMAX={t1:4,t2:2,t3:14,t4:3,t5:1,t6:3};
+const DEFMAX={t1:1,t2:1,t3:2,t4:1,t5:1,t6:1};
+const DEFWMAX={t1:2,t2:2,t3:14,t4:2,t5:2,t6:3};
 function cleanTracker(t){
   const types=[...new Set((Array.isArray(t.types)?t.types:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))];
   const c=Math.min(8,Math.max(1,parseInt(t.c,10)||1));
@@ -1029,11 +1029,11 @@ function addDemo(){
     for(let i=420;i>=0;i--){
       const d=addDays(today,-i),w=dowIdx(d),mo=d.getMonth(),winter=(mo>=10||mo<=2);
       let n=0,hours=[];
-      if(ti===0){if(rnd()<[.6,.25,.55,.2,.3,.5,.25][w]){n=1;hours=[rnd()<.5?6+Math.floor(rnd()*2):17+Math.floor(rnd()*3)];}}
-      else if(ti===1){if(rnd()<[.05,.1,.1,.15,.45,.5,.3][w]*(winter?1.4:.7)){n=1;hours=[19+Math.floor(rnd()*3)];}}
+      if(ti===0){if(rnd()<[.3,.1,.3,.1,.15,.25,.1][w]){n=1;hours=[rnd()<.5?6+Math.floor(rnd()*2):17+Math.floor(rnd()*3)];}}
+      else if(ti===1){if(rnd()<[.3,.2,.3,.15,.2,.35,.3][w]*(winter?.8:1.2)){n=1;hours=[6+Math.floor(rnd()*2)];}}
       else if(ti===2){if(rnd()<.93){n=rnd()<.85?2:1;hours=[7,17];}}
-      else if(ti===3){if(rnd()<(winter?.12:.03)){n=1;hours=[7+Math.floor(rnd()*3)];}}
-      else if(ti===4){if(rnd()<[.02,.02,.02,.03,.08,.25,.25][w]){n=1;hours=[10+Math.floor(rnd()*3)];}}
+      else if(ti===3){if(rnd()<[.03,.03,.03,.05,.15,.35,.35][w]){n=1;hours=[10+Math.floor(rnd()*3)];}}
+      else if(ti===4){if(rnd()<[.04,.04,.04,.06,.2,.4,.3][w]){n=1;hours=[14+Math.floor(rnd()*5)];}}
       else{if(rnd()<.15){n=1;hours=[12];}}
       for(let k=0;k<n;k++){
         const ts=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hours[k]||12,Math.floor(rnd()*50)).getTime();
