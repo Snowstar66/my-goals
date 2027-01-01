@@ -92,6 +92,12 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .pb .sk{font-size:30px;line-height:1;font-weight:900;-webkit-text-stroke:.6px currentColor;transform:translateY(-1px)}
 .tile.bad .name::after{content:'\2620\FE0E';margin-left:8px;color:var(--danger);font-size:22px;font-weight:900;vertical-align:-1px}
 .wd i.bad{background:var(--danger)}
+.wprog{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pbar{flex:1;height:7px;border-radius:4px;background:var(--cell0);overflow:hidden;min-width:40px}
+.pbar i{display:block;height:100%;border-radius:4px;background:var(--tc);transition:width .3s ease}
+.pbar.ok i{background:var(--ok)}.pbar.warn i{background:var(--warn)}.pbar.bad i{background:var(--danger)}
+.pl{font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl.ok{color:var(--ok)}.pl.warn{color:var(--warn)}.pl.bad{color:var(--danger)}
 .tile .bigl{font-size:13px;color:var(--ink2);align-self:flex-end;padding-bottom:6px}
 .wk{display:flex;gap:6px;margin-left:auto;margin-right:10px}
 .wd{display:grid;justify-items:center;gap:4px}
@@ -407,7 +413,7 @@ function defaults(){
     {id:'t2',name:'Konditionsträning',ico:'run',c:2,kind:'goal',max:1,wmax:2,types:['Löpning','Cykling','Skidor','Simning','Annat'],def:'Löpning'},
     {id:'t3',name:'Hundpromenad',ico:'paw',c:3,kind:'goal',max:2,wmax:14,types:['Kort','Medel','Lång'],def:'Medel'},
     {id:'t4',name:'Läsning',ico:'book',c:4,kind:'goal',max:1,wmax:3,types:['Skönlitteratur','Facklitteratur','Tidning'],def:'Skönlitteratur'},
-    {id:'t7',name:'En god gärning',ico:'heart',c:8,kind:'goal',max:1,wmax:3,types:['Hjälpa någon','Gåva eller gest','Vänlig handling'],def:'Hjälpa någon'},
+    {id:'t7',name:'En god gärning',ico:'heart',c:7,kind:'goal',max:1,wmax:3,types:['Hjälpa någon','Gåva eller gest','Vänlig handling'],def:'Hjälpa någon'},
     {id:'t5',name:'Godisdag',ico:'candy',c:5,kind:'limit',max:1,wmax:2,types:[],def:null},
     {id:'t6',name:'Yogastretch',ico:'yoga',c:6,kind:'goal',max:1,wmax:3,types:['Stretch','Yoga','Mobilitet'],def:'Stretch'}
   ],entries:[]};
@@ -546,11 +552,19 @@ function homeView(){
     const cls=lim?(st===3?' bad':st===2?' warn2':st===1?' warn1':''):(full?' full':'');
     const bigCls=lim?(wl===3?' bad':wl>=1?' warn':''):(wdone?' ok':'');
     const bigl=t.wmax>0?(lim?'av max '+t.wmax+' i veckan':(wdone?'✓ ':'')+'av '+t.wmax+' i veckan'):'i veckan';
+    let prog='';
+    if(t.wmax>0){
+      const pct=Math.min(100,Math.round(wn/t.wmax*100)),rem=t.wmax-wn;let pc='',lab;
+      if(lim){if(wn>t.wmax){pc=' bad';lab=SK+' '+(wn-t.wmax)+' över veckogränsen';}else if(wn===t.wmax){pc=' warn';lab='Veckogränsen nådd';}else{pc=wl===1?' warn':'';lab=rem+' kvar till veckogränsen';}}
+      else if(wdone){pc=' ok';lab='★ Veckomålet nått';}else lab=rem+' kvar till veckomålet';
+      prog=`<span class="wprog"><span class="pbar${pc}" role="progressbar" aria-valuemin="0" aria-valuemax="${t.wmax}" aria-valuenow="${wn}" aria-label="Veckans framsteg"><i style="width:${pct}%"></i></span><span class="pl${pc}">${lab}</span></span>`;
+    }
     const aria=(full||st>=2)?'. Du får en varning om du registrerar fler':'';
     return `<div class="tile${cls}" data-tile="${t.id}" data-c="${t.c}" style="--tc:var(--c${t.c})">
       <button class="tile-main" data-act="quick" data-id="${t.id}" aria-label="Registrera ${esc(t.name)} nu${t.def?', '+esc(t.def):''}${aria}">
         <span class="thead"><span class="ico" aria-hidden="true">${iconHTML(t.ico)}</span><span class="name">${esc(t.name)}</span></span>
         <span class="nrow"><span class="big${bigCls}">${wn}</span><span class="bigl">${bigl}</span><span class="wk" aria-hidden="true">${strip}</span><span class="plus" aria-hidden="true"><span class="pb">${st===3?`<span class="sk">${SK}</span>`:`<svg viewBox="0 0 24 24">${full?'<path d="M5 12.5l4.5 4.5L19 7.5"/>':'<path d="M12 5v14M5 12h14"/>'}</svg>`}</span></span></span>
+        ${prog}
         <span class="sub s1">${l1}${t.def?' · '+esc(t.def):''}</span>
         <span class="sub">${l2}</span>
       </button>
@@ -870,6 +884,14 @@ function statsView(){
   kp.push({k:'Jämnhet',v:cv<.3?'Hög':cv<.6?'Medel':'Låg',d:`σ ${fmtN(sd,1)} per vecka`});
   kp.push({k:'Bästa vecka',v:bw,d:bw?`v${isoWeek(addDays(monday(now),(bi-51)*7))} · senaste året`:'–'});
   kp.push({k:'Svit nu',v:`${sk.cur} d`,d:`längsta ${sk.best} d`});
+  if(tr&&tr.wmax>0&&ents.length){
+    const wk=weekCountsBack(ents,52);let fi=0;{let first=Infinity;for(const e of ents)if(e.ts<first)first=e.ts;const fo=Math.floor((dayOrd(new Date(first))-dayOrd(monday(now)))/7)+51;fi=Math.max(0,fo);}
+    const okW=c=>lim?c<=tr.wmax:c>=tr.wmax,done=[];for(let i=fi;i<=50;i++)done.push(okW(wk[i]));
+    let run=0;for(let i=done.length-1;i>=0&&done[i];i--)run++;
+    const last=done.slice(-12),hit=last.filter(Boolean).length;
+    kp.push({k:lim?'Veckor i rad inom gräns':'Veckor i rad med mål',v:`${run}${run?' ★':''}`,d:done.length?`hittills avklarade veckor: ${done.length}`:'Första veckan pågår',dcls:run?'up':'fl'});
+    kp.push({k:lim?'Inom gränsen':'Målet nått',v:done.length?`${hit} av ${last.length}`:'–',d:done.length?`senaste ${last.length} veckorna`:'',dcls:'fl'});
+  }
   html+=`<div class="kpis">${kp.map(kpiHTML).join('')}</div>`;
 
   html+=cc.html;
@@ -1013,6 +1035,7 @@ function quickAdd(id,force){
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
   const el=$(`[data-tile="${id}"]`);if(el)el.classList.add('pop');
   const wm=warnMsgs(t,dayCount(id,dkey(new Date())),weekCountFor(id,dkey(new Date())));
+  if(t.kind!=='limit'&&t.wmax>0&&weekCountFor(id,dkey(new Date()))===t.wmax)wm.push('★ Veckomålet nått!');
   toast(`${esc(t.name)}${e.type?' · '+esc(e.type):''} registrerad ${fmtTime(new Date(e.ts))}${wm.length?'. '+wm.join('. '):''}`,[
     {label:'Ångra',fn:()=>{S.entries=S.entries.filter(x=>x.id!==e.id);save();render();}},
     {label:'Ändra',fn:()=>openSheet({id:e.id})}
