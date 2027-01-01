@@ -364,7 +364,8 @@ function defaults(){
     {id:'t1',name:'Styrketräning',ico:'dumbbell',c:1,kind:'goal',max:1,wmax:2,types:['Gym','Hemma','Annat'],def:'Gym'},
     {id:'t2',name:'Konditionsträning',ico:'run',c:2,kind:'goal',max:1,wmax:2,types:['Löpning','Cykling','Skidor','Simning','Annat'],def:'Löpning'},
     {id:'t3',name:'Hundpromenad',ico:'paw',c:3,kind:'goal',max:2,wmax:14,types:['Kort','Medel','Lång'],def:'Medel'},
-    {id:'t4',name:'Utflykt',ico:'mountain',c:4,kind:'goal',max:1,wmax:2,types:['Vandring','Skidtur','Fiske'],def:'Vandring'},
+    {id:'t4',name:'Läsning',ico:'book',c:4,kind:'goal',max:1,wmax:3,types:['Skönlitteratur','Facklitteratur','Tidning'],def:'Skönlitteratur'},
+    {id:'t7',name:'En god gärning',ico:'heart',c:8,kind:'goal',max:1,wmax:3,types:['Hjälpa någon','Gåva eller gest','Vänlig handling'],def:'Hjälpa någon'},
     {id:'t5',name:'Godisdag',ico:'candy',c:5,kind:'limit',max:1,wmax:2,types:[],def:null},
     {id:'t6',name:'Yogastretch',ico:'yoga',c:6,kind:'goal',max:1,wmax:3,types:['Stretch','Yoga','Mobilitet'],def:'Stretch'}
   ],entries:[]};
@@ -394,8 +395,8 @@ const ICONNAME={dumbbell:'Hantel',flame:'Låga',paw:'Tass',snow:'Snöflinga',mou
 const EMO={'🏋️':'dumbbell','🏋':'dumbbell','🧖':'flame','🐕':'paw','❄️':'snow','❄':'snow','🥾':'mountain','🧘':'yoga','⭐':'star'};
 const iconHTML=k=>ICONS[k]?`<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:`<span class="em">${esc(k)}</span>`;
 const normIco=v=>{v=String(v||'star');return ICONS[v]?v:(EMO[v]||Array.from(v).slice(0,2).join('')||'star');};
-const DEFMAX={t1:1,t2:1,t3:2,t4:1,t5:1,t6:1};
-const DEFWMAX={t1:2,t2:2,t3:14,t4:2,t5:2,t6:3};
+const DEFMAX={t1:1,t2:1,t3:2,t4:1,t5:1,t6:1,t7:1};
+const DEFWMAX={t1:2,t2:2,t3:14,t4:3,t5:2,t6:3,t7:3};
 function cleanTracker(t){
   const types=[...new Set((Array.isArray(t.types)?t.types:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))];
   const c=Math.min(8,Math.max(1,parseInt(t.c,10)||1));
@@ -1032,9 +1033,10 @@ function addDemo(){
       if(ti===0){if(rnd()<[.3,.1,.3,.1,.15,.25,.1][w]){n=1;hours=[rnd()<.5?6+Math.floor(rnd()*2):17+Math.floor(rnd()*3)];}}
       else if(ti===1){if(rnd()<[.3,.2,.3,.15,.2,.35,.3][w]*(winter?.8:1.2)){n=1;hours=[6+Math.floor(rnd()*2)];}}
       else if(ti===2){if(rnd()<.93){n=rnd()<.85?2:1;hours=[7,17];}}
-      else if(ti===3){if(rnd()<[.03,.03,.03,.05,.15,.35,.35][w]){n=1;hours=[10+Math.floor(rnd()*3)];}}
-      else if(ti===4){if(rnd()<[.04,.04,.04,.06,.2,.4,.3][w]){n=1;hours=[14+Math.floor(rnd()*5)];}}
-      else{if(rnd()<.15){n=1;hours=[12];}}
+      else if(ti===3){if(rnd()<[.45,.4,.45,.4,.3,.5,.55][w]){n=1;hours=[21+Math.floor(rnd()*2)];}}
+      else if(ti===4){if(rnd()<.42){n=1;hours=[9+Math.floor(rnd()*9)];}}
+      else if(ti===5){if(rnd()<[.04,.04,.04,.06,.2,.4,.3][w]){n=1;hours=[14+Math.floor(rnd()*5)];}}
+      else{if(rnd()<.4){n=1;hours=[12];}}
       for(let k=0;k<n;k++){
         const ts=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hours[k]||12,Math.floor(rnd()*50)).getTime();
         if(ts>now)continue;
