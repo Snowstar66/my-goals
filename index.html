@@ -137,6 +137,15 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .help details[open] summary::after{transform:rotate(-135deg)}
 .help .hbody{padding:0 16px 14px;font-size:15px;line-height:1.45;color:var(--ink2)}
 .help .hbody p{margin:0 0 8px}.help .hbody p:last-child{margin-bottom:0}
+.snav{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:44px}
+.sback{font-size:17px;color:var(--accent-text);min-height:44px;padding:0 10px 0 0;font-weight:500;white-space:nowrap}
+.stitle{font-size:17px;font-weight:600;margin:0;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:left;border-top:.5px solid var(--line);background:transparent;color:var(--ink)}
+.list>.srow:first-child{border-top:0}
+.srow .sl{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sv{font-size:15px;color:var(--ink2);white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.srow .sv.warn{color:var(--warn);font-weight:600}
+.srow::after{content:'';width:8px;height:8px;border-right:2px solid var(--chev);border-top:2px solid var(--chev);transform:rotate(45deg);flex:none;margin-left:2px}
 .fb textarea{font-family:inherit;width:100%;min-height:110px;padding:10px 12px;border-radius:10px;border:0;background:var(--surface2);resize:vertical;font-size:16px}
 .stars{display:flex;gap:4px}
 .stars button{font-size:30px;line-height:1;min-width:48px;min-height:48px;color:var(--warn);background:transparent}
@@ -319,7 +328,7 @@ textarea{padding:10px 12px;min-height:110px;font:13px/1.4 ui-monospace,Menlo,Con
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </header>
-  <div id="storewarn" class="banner warn" hidden>Den här webbläsaren tillåter inte lagring. Det du registrerar försvinner när sidan stängs. Kopiera en säkerhetskopia under Inställningar.</div>
+  <div id="storewarn" class="banner warn" hidden>Den här webbläsaren tillåter inte lagring. Det du registrerar försvinner när sidan stängs. Kopiera en säkerhetskopia under Inställningar, Säkerhetskopia.</div>
   <main id="view"></main>
 </div>
 <nav class="tabs" aria-label="Huvudmeny"><div class="in">
@@ -395,6 +404,7 @@ async function factoryReset(){
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}
   try{location.replace(location.pathname+'?v='+Date.now());}catch(e){}
 }
+function backupText(){return JSON.stringify({v:2,trackers:S.trackers,entries:S.entries.filter(e=>!e.d)});}
 function markBackup(){lsSet(BK_KEY,Date.now());}
 function backupDue(){
   if(!S.entries.some(e=>!e.d))return false;
@@ -881,7 +891,7 @@ function forecastTable(ents,tr){
 function kpiHTML(o){return `<div class="kpi"><div class="k">${o.k}</div><div class="v mono ${o.cls||''}">${o.v}</div><div class="d mono ${o.dcls||'fl'}">${o.d||'&nbsp;'}</div></div>`;}
 
 function statsView(){
-  if(!S.trackers.length)return `<div class="card empty">Lägg till en räknare under Inställningar först.</div>`;
+  if(!S.trackers.length)return `<div class="card empty">Lägg till en räknare under Inställningar, Räknare först.</div>`;
   if(ui.filter!=='all'&&!trk(ui.filter))ui.filter='all';
   const kind=ui.period,off=kind==='all'?0:ui.offset,r=range(kind,off),now=new Date();
   const tr=ui.filter==='all'?null:trk(ui.filter),lim=tr&&tr.kind==='limit';
@@ -914,7 +924,7 @@ function statsView(){
     const exp=cc.goalTotal*(elapsed/cc.D),diff=n-exp;
     if(lim)kp.push({k:'Marginal till gräns',v:cc.goalTotal-n>=0?fmtN(cc.goalTotal-n,0):'☠︎ '+fmtN(n-cc.goalTotal,0)+' över',cls:cc.goalTotal-n>=0?'':'dn',d:`gräns ${fmtN(cc.goalTotal,0)} · ${diff>0?'före':'efter'} plan ${sgn(diff,1)}`,dcls:sem(diff,true)});
     else kp.push({k:'Mot mål',v:`${fmtN(n/Math.max(.1,cc.goalTotal)*100,0)} %`,d:`mål ${fmtN(cc.goalTotal,0)} · ${diff>=0?'före':'efter'} plan ${sgn(diff,1)}`,dcls:sem(diff,false)});
-  }else kp.push({k:'Mål',v:'–',d:tr?'Sätt mål i Inställningar':'Välj en räknare'});
+  }else kp.push({k:'Mål',v:'–',d:tr?'Sätt mål under Inställningar, Räknare':'Välj en räknare'});
   kp.push({k:'Aktiva dagar',v:`${fmtN(active/Math.max(1,elapsed)*100,0)} %`,d:`${active} av ${elapsed} dagar`});
   kp.push({k:'Jämnhet',v:cv<.3?'Hög':cv<.6?'Medel':'Låg',d:`σ ${fmtN(sd,1)} per vecka`});
   kp.push({k:'Bästa vecka',v:bw,d:bw?`v${isoWeek(addDays(monday(now),(bi-51)*7))} · senaste året`:'–'});
@@ -963,8 +973,15 @@ function wireCharts(){
 }
 
 /* ---------- Rendering: inställningar ---------- */
-function settingsView(){
-  const eds=S.trackers.map((t,i)=>`<div class="ed" data-id="${t.id}" style="--tc:var(--c${t.c})">
+const SETICO={
+  look:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  save:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  adv:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
+};
+const trackerEd=(t,i)=>`<div class="ed" data-id="${t.id}" style="--tc:var(--c${t.c})">
     <div class="r1">
       <div style="flex:1"><label class="lbl2" for="en-${t.id}" style="margin-top:0">Namn</label><input type="text" id="en-${t.id}" data-f="name" value="${esc(t.name)}" maxlength="24" autocomplete="off"></div>
     </div>
@@ -988,17 +1005,28 @@ function settingsView(){
       <button class="mini" data-act="down" data-id="${t.id}" aria-label="Flytta ner" ${i===S.trackers.length-1?'disabled':''}>↓</button>
       <button class="btn danger" data-act="deltracker" data-id="${t.id}" style="flex:1">Ta bort</button>
     </div>
-  </div>`).join('');
+  </div>`;
+const SPAGES={look:'Utseende och namn',rakn:'Räknare',backup:'Säkerhetskopia',hjalp:'Hjälp',om:'Om appen',adv:'Avancerat'};
+function settingsView(){
+  const page=ui.settingsPage||'';
   const realEntries=S.entries.filter(e=>!e.d);
   const backup=JSON.stringify({v:2,trackers:S.trackers,entries:realEntries});
-  return `<div class="h2" style="margin-top:4px">Appens namn</div>
-    <div class="card" style="padding:12px 16px"><input type="text" id="appname" value="${esc(appName)}" maxlength="24" autocomplete="off" placeholder="${DEF_NAME}" aria-label="Appens namn"><p class="sub" style="margin:8px 0 0">Visas som rubrik överst. På iPhone tas namnet på hemskärmsikonen från när du lägger till appen, så döp om den först.</p></div>
-    <div class="h2">Utseende</div>
+  const nav=(title,backLabel)=>`<div class="snav"><button class="sback" data-act="sback" aria-label="Tillbaka till ${esc(backLabel)}">‹ ${esc(backLabel)}</button><h2 class="stitle">${esc(title)}</h2></div>`;
+  const row=(p,ico,c,label,val,cls)=>`<button class="srow" data-act="spage" data-p="${p}"><span class="ib" data-c="${c}" style="--tc:var(--c${c})" aria-hidden="true"><svg class="gl" viewBox="0 0 24 24">${SETICO[ico]}</svg></span><span class="sl">${label}</span><span class="sv ${cls||''}">${val||''}</span></button>`;
+  if(page==='look')return nav(SPAGES.look,'Inställningar')+`<div class="card" style="padding:12px 16px"><input type="text" id="appname" value="${esc(appName)}" maxlength="24" autocomplete="off" placeholder="${DEF_NAME}" aria-label="Appens namn"><p class="sub" style="margin:8px 0 0">Visas som rubrik överst. På iPhone tas namnet på hemskärmsikonen från när du lägger till appen, så döp om den först.</p></div>
     <div class="seg-ctl" role="group" aria-label="Utseende">${[['auto','Som telefonen'],['light','Ljust'],['dark','Mörkt']].map(([k,l])=>`<button data-act="theme" data-k="${k}" aria-pressed="${themePref===k}">${l}</button>`).join('')}</div>
-    <div class="h2">Räknare</div>${eds}
-    ${S.trackers.length<8?`<button class="btn ghost full" data-act="addtracker">+ Lägg till räknare</button>`:`<p class="note">Högst 8 räknare.</p>`}
-    <div class="h2" id="bkup">Säkerhetskopia</div>
-    <div class="card" style="margin-top:0">
+    `;
+  if(page==='rakn'){
+    return nav(SPAGES.rakn,'Inställningar')+`<div class="list">${S.trackers.map(t=>`<button class="srow" data-act="spage" data-p="tr:${t.id}"><span class="ib" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-hidden="true">${iconHTML(t.ico)}</span><span class="sl">${esc(t.name)}</span><span class="sv">${t.kind==='limit'?'gräns':'mål'} ${t.max||'–'}/${t.wmax||'–'}</span></button>`).join('')}</div>
+    ${S.trackers.length<8?`<button class="btn ghost full" data-act="addtracker" style="margin-top:12px">+ Lägg till räknare</button>`:`<p class="note">Högst 8 räknare.</p>`}
+    <p class="sub" style="margin:12px 16px 0">Tryck på en räknare för att ändra namn, ikon, färg, typer, mål, ordning eller ta bort den. Siffrorna visar dagens och veckans mål (eller gräns).</p>`;
+  }
+  if(page.indexOf('tr:')===0){
+    const id=page.slice(3),i=S.trackers.findIndex(t=>t.id===id);
+    if(i<0){ui.settingsPage='rakn';return settingsView();}
+    return nav(S.trackers[i].name,'Räknare')+trackerEd(S.trackers[i],i);
+  }
+  if(page==='backup')return nav(SPAGES.backup,'Inställningar')+`<div class="card" style="margin-top:0">
       <p class="sub" style="margin-top:0">Allt sparas i den här webbläsaren på den här enheten, och ingen annan kan se det. Rensas webbläsarens data försvinner det också, så kopiera en säkerhetskopia då och då.</p>
       <label class="lbl2" for="bk" style="margin-top:0">Din data (${realEntries.length} registreringar)</label>
       <textarea id="bk" spellcheck="false">${esc(backup)}</textarea>
@@ -1009,18 +1037,18 @@ function settingsView(){
       <input type="file" id="impfile" accept=".json,.txt,application/json,text/plain" style="margin-top:8px;max-width:100%">
       <div class="acts"><button class="btn ghost" data-act="merge">Slå ihop</button><button class="btn danger" data-act="replace">Ersätt allt</button></div>
     </div>
-    <div class="h2" id="hjalp">Hjälp</div>
-    <div class="help">
+    `;
+  if(page==='hjalp')return nav(SPAGES.hjalp,'Inställningar')+`<div class="help">
       <details><summary>Så registrerar du</summary><div class="hbody"><p>Tryck på <b>plusknappen</b> på ett kort för att registrera direkt, med standardtypen och just nu. En knapp för att ångra visas en liten stund efteråt.</p><p>Tryck på <b>⋯</b> för att välja eget datum och klockslag, en annan typ eller skriva en anteckning.</p></div></details>
-      <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p></div></details>
+      <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar, Räknare.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p></div></details>
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
       <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
-      <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Överst kan du döpa om hela appen.</p></div></details>
+      <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar, Räknare kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Under Utseende och namn kan du döpa om hela appen.</p></div></details>
       <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Det du registrerar och ställer in <b>skickas aldrig någonstans</b>, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>${document.querySelector('meta[name="mina-mal-stats"]')?'Besök räknas anonymt (antal besökare och sidvisningar, utan cookies), så att den som driver appen kan se ungefär hur många som använder den. Inget av det du registrerar ingår. ':''}Feedback skickas bara om du själv väljer det, via ditt eget e-postprogram. Appen kontrollerar också om det finns ett meddelande från den som driver den, till exempel om appen ska flyttas eller läggas ner. Då hämtas bara en liten textfil, och inget om dig skickas med.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
-      <details class="important" open><summary>⚠ Viktigt: din data kan försvinna</summary><div class="hbody"><div class="hnote"><b>Ta en säkerhetskopia då och då.</b>Datan finns bara i webbläsarens lagring på den här telefonen. Det finns ingen molnkopia.</div><p><b>Det här raderar allt:</b> att rensa webbplatsdata eller cookies (på iPhone heter knappen "Rensa historik och webbplatsdata"), att avinstallera appen och att byta telefon. Att bara rensa listan över besökta sidor räcker oftast inte, men man kan inte alltid se skillnaden, så var försiktig.</p><p><b>iPhone:</b> Safari kan rensa lagringen för en webbplats som du inte har öppnat på ungefär en vecka. Lägg därför appen på hemskärmen, så är risken mindre.</p><p><b>Hemskärmen:</b> appen på hemskärmen har normalt egen lagring, skild från Safari. Det du registrerat i Safari följer alltså inte med. Flytta det med en säkerhetskopia.</p><p><b>Så gör du:</b> gå till Inställningar och tryck på Dela eller spara fil. Välj Mail och skicka till dig själv, eller spara i Filer. Du kan också kopiera texten och spara den i anteckningar. På en ny telefon klistrar du in den eller väljer filen under Importera.</p><p>Lägg appen på hemskärmen: på iPhone Dela, sedan Lägg till på hemskärmen. På Android menyn i Chrome, sedan Installera app.</p></div></details>
+      <details class="important" open><summary>⚠ Viktigt: din data kan försvinna</summary><div class="hbody"><div class="hnote"><b>Ta en säkerhetskopia då och då.</b>Datan finns bara i webbläsarens lagring på den här telefonen. Det finns ingen molnkopia.</div><p><b>Det här raderar allt:</b> att rensa webbplatsdata eller cookies (på iPhone heter knappen "Rensa historik och webbplatsdata"), att avinstallera appen och att byta telefon. Att bara rensa listan över besökta sidor räcker oftast inte, men man kan inte alltid se skillnaden, så var försiktig.</p><p><b>iPhone:</b> Safari kan rensa lagringen för en webbplats som du inte har öppnat på ungefär en vecka. Lägg därför appen på hemskärmen, så är risken mindre.</p><p><b>Hemskärmen:</b> appen på hemskärmen har normalt egen lagring, skild från Safari. Det du registrerat i Safari följer alltså inte med. Flytta det med en säkerhetskopia.</p><p><b>Så gör du:</b> gå till Inställningar, Säkerhetskopia och tryck på Dela eller spara fil. Välj Mail och skicka till dig själv, eller spara i Filer. Du kan också kopiera texten och spara den i anteckningar. På en ny telefon klistrar du in den eller väljer filen under Importera.</p><p>Lägg appen på hemskärmen: på iPhone Dela, sedan Lägg till på hemskärmen. På Android menyn i Chrome, sedan Installera app.</p></div></details>
     </div>
-    <div class="h2">Om appen</div>
-    <div class="card" style="padding:14px 16px">
+    `;
+  if(page==='om')return nav(SPAGES.om,'Inställningar')+`<div class="card" style="padding:14px 16px">
       <div style="font-size:17px;font-weight:600">${esc(appName)}</div>
       <div class="sub" style="margin-top:2px">Utvecklad av Snowstar · version ${APP_VERSION}</div>
       <div class="acts"><button class="btn" data-act="fb-open">${ui.fbOpen?'Stäng formuläret':'Ge feedback eller rapportera bugg'}</button></div>
@@ -1036,21 +1064,30 @@ function settingsView(){
         <p class="sub" style="margin:8px 0 0">Det öppnar din e-postapp med ett färdigt utkast. Inget skickas förrän du själv trycker på Skicka där. Din e-postadress syns för mottagaren. Fungerar det inte, använd Kopiera text.</p>
       </div>`;})():''}
     </div>
-    <div class="h2">Övrigt</div>
-    <div class="acts" style="margin-top:0">
+    `;
+  if(page==='adv')return nav(SPAGES.adv,'Inställningar')+`<div class="acts" style="margin-top:0">
       <button class="btn ghost" data-act="${S.entries.some(e=>e.d)?'demo-off':'demo-on'}">${S.entries.some(e=>e.d)?'Ta bort exempeldata':'Ladda exempeldata'}</button>
       <button class="btn danger" data-act="factory">Fabriksåterställ…</button>
     </div>
     ${ui.factory?`<div class="card factory" role="alertdialog" aria-label="Fabriksåterställ">
       <b>⚠ Fabriksåterställ appen</b>
       <p><b>Detta raderar allt på den här enheten</b>: alla registreringar, dina räknare och mål, appens namn, utseende och påminnelser. Det går inte att ångra.</p>
-      <p>Därefter hämtas appen på nytt i den senaste versionen och startar med standardräknarna. Efteråt väljer du själv om du vill läsa in en säkerhetskopia under Inställningar, Importera.</p>
+      <p>Därefter hämtas appen på nytt i den senaste versionen och startar med standardräknarna. Efteråt väljer du själv om du vill läsa in en säkerhetskopia under Inställningar, Säkerhetskopia, Importera.</p>
       <p><b>Ta en säkerhetskopia först</b> om du vill kunna få tillbaka något:</p>
       <div class="acts" style="margin-top:0"><button class="btn" data-act="savebk">Dela eller spara fil</button><button class="btn ghost" data-act="copybk">Kopiera text</button></div>
       <label class="lbl2" for="fconf">Extra kontroll: skriv ÅTERSTÄLL för att bekräfta</label>
       <input type="text" id="fconf" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ÅTERSTÄLL">
       <div class="acts"><button class="btn danger" id="fgo" data-act="factory-go" disabled>Radera allt och återställ</button><button class="btn ghost" data-act="factory-cancel">Avbryt</button></div>
     </div>`:''}`;
+  const due=backupDue();
+  return `<div class="list">
+    ${row('look','look',1,'Utseende och namn',esc(appName))}
+    ${row('rakn','list',2,'Räknare',S.trackers.length+' st')}
+    ${row('backup','save',3,'Säkerhetskopia',due?'Dags':(Number(lsGet(BK_KEY))?backupDays()+' d sedan':'Aldrig'),due?'warn':'')}
+    ${row('hjalp','help',4,'Hjälp','')}
+    ${row('om','info',7,'Om och feedback','Version '+APP_VERSION)}
+    ${row('adv','adv',5,'Avancerat','')}
+  </div>`;
 }
 
 /* ---------- Huvudrendering ---------- */
@@ -1062,6 +1099,8 @@ function render(){
   if(ui.tab==='statistik'){wireCharts();const hs=$('#heatscroll');if(hs&&ui.offset===0){const n=new Date(),col=Math.floor((dayOrd(n)-dayOrd(monday(new Date(n.getFullYear(),0,1))))/7);hs.scrollLeft=Math.max(0,col*13-hs.clientWidth/2);}}
 }
 function setTab(t){
+  if(t==='installningar'&&!ui.keepPage)ui.settingsPage='';
+  ui.keepPage=false;
   ui.tab=t;try{history.replaceState(null,'','#'+t);}catch(e){try{location.hash=t;}catch(e2){}}
   render();window.scrollTo(0,0);
 }
@@ -1206,7 +1245,7 @@ document.addEventListener('click',ev=>{
     case 'tab':setTab(b.dataset.tab);break;
     case 'notice-close':if(notice)lsSet(NOTICE_KEY,notice.id);notice=null;render();break;
     case 'welcome-close':welcomeDone();render();break;
-    case 'welcome-help':welcomeDone();setTab('installningar');setTimeout(()=>{const h=document.getElementById('hjalp');if(h){if(h.scrollIntoView)h.scrollIntoView({block:'start'});const f=document.querySelector('.help details');if(f)f.open=true;}},30);break;
+    case 'welcome-help':welcomeDone();ui.settingsPage='hjalp';ui.keepPage=true;setTab('installningar');setTimeout(()=>{const f=document.querySelector('.help details');if(f)f.open=true;},30);break;
     case 'quick':quickAdd(id);break;
     case 'more':openSheet({tid:id});break;
     case 'edit':openSheet({id});break;
@@ -1240,8 +1279,10 @@ document.addEventListener('click',ev=>{
     case 'icon':{const t=trk(id);t.ico=b.dataset.k;save();render();break;}
     case 'color':{const t=trk(id);t.c=Number(b.dataset.c);save();render();break;}
     case 'up':case 'down':{const i=S.trackers.findIndex(t=>t.id===id),j=a==='up'?i-1:i+1;if(j>=0&&j<S.trackers.length){[S.trackers[i],S.trackers[j]]=[S.trackers[j],S.trackers[i]];save();render();}break;}
-    case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;S.trackers.push({id:uid(),name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();render();const els=document.querySelectorAll('.ed');const last=els[els.length-1];if(last){if(last.scrollIntoView)last.scrollIntoView({block:'center'});const inp=$('[data-f="name"]',last);inp.focus();inp.select();}break;}
-    case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';save();render();});break;}
+    case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;const nid=uid();S.trackers.push({id:nid,name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();ui.settingsPage='tr:'+nid;render();window.scrollTo(0,0);const inp=$('[data-f="name"]');if(inp){inp.focus();inp.select();}break;}
+    case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';ui.settingsPage='rakn';save();render();window.scrollTo(0,0);});break;}
+    case 'spage':ui.settingsPage=b.dataset.p;ui.factory=false;render();window.scrollTo(0,0);break;
+    case 'sback':{const pg=ui.settingsPage||'';ui.settingsPage=pg.indexOf('tr:')===0?'rakn':'';render();window.scrollTo(0,0);break;}
     case 'fb-open':ui.fbOpen=!ui.fbOpen;render();break;
     case 'fb-type':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;f.type=b.dataset.k;render();break;}
     case 'fb-rate':{const f=fbState();const t=$('#fbtext');if(t)f.text=t.value;const n=Number(b.dataset.k);f.rating=f.rating===n?0:n;render();break;}
@@ -1254,16 +1295,16 @@ document.addEventListener('click',ev=>{
     case 'factory':ui.factory=true;render();setTimeout(()=>{const f=document.getElementById('fconf');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});},30);break;
     case 'factory-cancel':ui.factory=false;render();break;
     case 'factory-go':{const v=(($('#fconf')||{}).value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(v!=='ATERSTALL'){toast('Skriv ÅTERSTÄLL för att bekräfta');break;}factoryReset();break;}
-    case 'bk-go':setTab('installningar');setTimeout(()=>{const h=document.getElementById('bkup');if(h&&h.scrollIntoView)h.scrollIntoView({block:'start'});},30);break;
+    case 'bk-go':ui.settingsPage='backup';ui.keepPage=true;setTab('installningar');break;
     case 'bk-snooze':lsSet(SNOOZE_KEY,Date.now()+SNOOZE_DAYS*864e5);render();toast('Du påminns om en vecka');break;
     case 'savebk':{
-      const txt=$('#bk').value,dt=new Date(),pad=n=>String(n).padStart(2,'0'),name=`mina-mal-sakerhetskopia-${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}.json`;
+      const txt=backupText(),dt=new Date(),pad=n=>String(n).padStart(2,'0'),name=`mina-mal-sakerhetskopia-${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}.json`;
       const done=(verified)=>{if(verified!==false)markBackup();render();toast(verified===false?'Filen kunde inte verifieras som sparad här. Använd Kopiera text i stället.':'Säkerhetskopian är delad eller sparad');};
       const download=()=>{try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);let framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}done(framed?false:true);}catch(e){toast('Kunde inte spara filen här. Använd Kopiera text i stället.');}};
       try{const f=new File([txt],name,{type:'application/json'});
         if(navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){navigator.share({files:[f],title:'Säkerhetskopia, '+(appName||'Mina mål'),text:'Säkerhetskopia från appen. Spara filen och välj den under Importera om du behöver återställa.'}).then(done,e=>{if(!e||e.name!=='AbortError')download();});break;}}catch(e){}
       download();break;}
-    case 'copybk':{const ta=$('#bk');ta.select();let ok=false;
+    case 'copybk':{let ta=$('#bk');if(!ta){ta=document.createElement('textarea');ta.value=backupText();ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);setTimeout(()=>ta.remove(),3000);}ta.select();let ok=false;
       const fin=()=>{if(ok)markBackup();toast(ok?'Säkerhetskopian är kopierad':'Markerad. Tryck länge och välj Kopiera.');};
       if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(()=>{ok=true;fin();},()=>{try{ok=document.execCommand('copy');}catch(e){}fin();});}
       else{try{ok=document.execCommand('copy');}catch(e){}fin();}
