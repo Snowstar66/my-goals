@@ -254,6 +254,22 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .prow[aria-selected="true"]{font-weight:600;background:var(--fill)}
 .pck{width:16px;color:var(--cy);font-weight:700;text-align:center}
 .phint{font-size:12px;color:var(--ink2);padding:8px 14px 10px}
+.backov{display:block;margin:2px 0 6px;color:var(--btn);font-size:15px;padding:6px 2px;min-height:36px}
+.olist{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.orow{display:block;width:100%;text-align:left;background:var(--surface);border-radius:12px;padding:12px 14px}
+.oh{display:flex;align-items:center;gap:10px}
+.on{flex:1;min-width:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.on em{font-style:normal;font-weight:500;font-size:11px;color:var(--ink2);border:1px solid var(--ink2);border-radius:6px;padding:0 5px;margin-left:4px}
+.ov{font-size:24px;font-weight:600}
+.och{color:var(--ink2);font-size:20px}
+.ob{display:flex;align-items:flex-end;gap:12px;margin-top:8px}
+.osp{width:38%;max-width:140px;height:28px;flex:none}
+.oi{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.os{font-weight:500}
+.od{font-size:12px;margin-top:2px}
+.opb{height:5px;border-radius:3px;background:var(--fill);margin-top:10px;overflow:hidden}
+.opb b{display:block;height:100%;border-radius:3px}
+.ovh{margin-top:10px}
 .tape{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-top:6px;scrollbar-width:none;scroll-snap-type:x proximity}
 .tape::-webkit-scrollbar{display:none}
 .tk{flex:none;scroll-snap-align:start;min-width:116px;background:var(--surface);border-radius:12px;padding:9px 11px;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center}
@@ -756,7 +772,7 @@ function breakdownHTML(inR){
   if(!rows.length)return'';
   rows.sort((a,b)=>b.c-a.c);
   const max=rows[0].c,tot=rows.reduce((s,r)=>s+r.c,0);
-  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hbody">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
+  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hb">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
 }
 function heatHTML(r,list){
   const y=r.start.getFullYear(),jan1=new Date(y,0,1),ord0=dayOrd(monday(jan1)),days={};
@@ -914,6 +930,56 @@ function forecastTable(ents,tr){
 
 function kpiHTML(o){return `<div class="kpi"><div class="k">${o.k}</div><div class="v mono ${o.cls||''}">${o.v}</div><div class="d mono ${o.dcls||'fl'}">${o.d||'&nbsp;'}</div></div>`;}
 
+function sparkBars(vals,col){
+  const n=vals.length,mx=Math.max(1,...vals),w=6,g=2,W=n*(w+g)-g;
+  return `<svg class="osp" viewBox="0 0 ${W} 24" preserveAspectRatio="none" aria-hidden="true">${vals.map((v,i)=>{const h=v?Math.max(2,v/mx*22):0;return `<rect x="${i*(w+g)}" y="${(24-h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="1.5" fill="${col}"/>`;}).join('')}<line x1="0" y1="23.5" x2="${W}" y2="23.5" stroke="var(--ink2)" stroke-opacity=".3" stroke-width="1"/></svg>`;
+}
+function overviewHTML(kind,off,r,allEnts,inR,now){
+  const B=makeBuckets(kind,r);fillBuckets(B,inR);
+  const D=kind==='all'?1:dayOrd(addDays(r.end,-1))-dayOrd(r.start)+1;
+  const elapsed=kind==='all'?1:(off===0?Math.max(1,Math.min(D,dayOrd(sod(now))-dayOrd(r.start)+1)):D);
+  let pr=null,pe=0;if(kind!=='all'){pr=range(kind,off-1);pe=+pr.end;if(off===0)pe=Math.min(pe,+pr.start+(Date.now()-+r.start));}
+  const rows=[];let goalN=0,goalOk=0;
+  S.trackers.forEach((t,ti)=>{
+    const list=allEnts.filter(e=>e.t===t.id),n=inR.filter(e=>e.t===t.id).length,lim=t.kind==='limit',col=`var(--c${t.c})`;
+    const pn=pr?list.filter(e=>e.ts>=+pr.start&&e.ts<pe).length:null;
+    const gt=(t.wmax>0&&kind!=='all')?t.wmax*D/7:null;
+    let stat='',cls='fl',frac=null;
+    if(gt!=null){
+      goalN++;frac=Math.min(1,n/Math.max(.1,gt));const exp=gt*elapsed/D,diff=n-exp;
+      if(lim){
+        if(n>gt){stat=`☠︎ ${fmtN(n-gt,0)} över gränsen (${fmtN(gt,0)})`;cls='dn';}
+        else{stat=off<0?`Inom gränsen (${fmtN(gt,0)})`:`${fmtN(gt-n,0)} kvar till gränsen (${fmtN(gt,0)})`;cls=(off<0||diff<=0)?'up':'dn';goalOk++;}
+      }else{
+        if(n>=gt){stat=`★ Målet nått (${fmtN(gt,0)})`;cls='up';goalOk++;}
+        else if(off<0){stat=`Målet (${fmtN(gt,0)}) nåddes inte · ${fmtN(gt-n,0)} saknades`;cls='dn';}
+        else{stat=`${fmtN(gt-n,0)} kvar till målet (${fmtN(gt,0)}) · ${diff>=0?'före':'efter'} plan`;cls=diff>=0?'up':'dn';}
+      }
+    }else stat=kind==='all'?'Inget periodmål':'Inget mål satt';
+    const d=pn===null?null:n-pn;
+    const sp=sparkBars(B.map(b=>b.counts[t.id]||0),col);
+    rows.push(`<button class="orow" data-act="filter" data-id="${t.id}" aria-label="${esc(t.name)}: ${n} registreringar. Öppna detaljer"><div class="oh"><i class="pd" style="background:${col}"></i><span class="on">${esc(t.name)}${lim?' <em>gräns</em>':''}</span><span class="ov mono">${n}</span><span class="och">›</span></div><div class="ob">${sp}<div class="oi"><div class="os ${cls}">${esc(stat)}</div>${d===null?'':`<div class="od mono ${sem(d,lim)}">${arrow(d)} ${sgn(d)} mot ${esc(r.prev)}</div>`}</div></div>${frac!==null?`<div class="opb"><b style="width:${Math.round(frac*100)}%;background:${lim&&n>gt?'var(--danger)':col}"></b></div>`:''}</button>`);
+  });
+  const nTot=inR.length,pTot=pr?allEnts.filter(e=>e.ts>=+pr.start&&e.ts<pe).length:null;
+  const act=new Set(inR.map(e=>dkey(new Date(e.ts)))).size;
+  const kp=[{k:'Antal totalt',v:nTot,d:pTot===null?'':`${arrow(nTot-pTot)} ${sgn(nTot-pTot)} mot ${esc(r.prev)}`,dcls:sem(nTot-pTot,false)}];
+  kp.push({k:'Aktiva dagar',v:act,d:kind==='all'?'dagar med minst en registrering':`av ${elapsed} dagar`});
+  if(goalN)kp.push({k:kind==='week'?'Veckomål/gränser':'Mål och gränser',v:`${goalOk} av ${goalN}`,d:'hittills klara eller inom',dcls:'fl'});
+  let h=`<div class="card ovh"><h3>Översikt · alla räknare</h3><div class="sub">Summering per räknare för perioden. Tryck på en räknare, eller välj den i listan ovan, för trend, prognos och djupare analys.</div></div>`;
+  h+=`<div class="kpis">${kp.map(kpiHTML).join('')}</div>`;
+  h+=`<div class="olist">${rows.join('')}</div>`;
+  const ttl={week:'per dag',month:'per dag',quarter:'per vecka',year:'per månad',all:'per år'}[kind];
+  h+=`<div class="card"><h3>Volym ${ttl}</h3><div class="sub">${nTot} ${nTot===1?'registrering':'registreringar'} i perioden, fördelat på räknare</div>${barsHTML('main',B,{vals:B.length<=14,H:90})}</div>`;
+  h+=breakdownHTML(inR);
+  if(kind!=='week'){
+    const Wd=catBuckets(7,DOW,DOWL,d=>dowIdx(d),inR);
+    h+=`<div class="card"><h3>Veckodag</h3><div class="sub">Vilka dagar det händer mest</div>${barsHTML('dow',Wd,{vals:true,H:90,legend:false})}</div>`;
+  }
+  const Tb=catBuckets(4,['Natt','Morgon','Dag','Kväll'],['natt 00–06','förmiddag 06–12','eftermiddag 12–18','kväll 18–24'],d=>Math.floor(d.getHours()/6),inR);
+  h+=`<div class="card"><h3>Tid på dygnet</h3><div class="sub">Natt 0–6, morgon 6–12, dag 12–18, kväll 18–24</div>${barsHTML('tod',Tb,{vals:true,H:90,legend:false})}</div>`;
+  if(kind==='year')h+=heatHTML(r,allEnts);
+  return h;
+}
 function statsView(){
   if(!S.trackers.length)return `<div class="card empty">Lägg till en räknare under Inställningar, Räknare först.</div>`;
   if(ui.filter!=='all'&&!trk(ui.filter))ui.filter='all';
@@ -929,6 +995,8 @@ function statsView(){
   if(kind==='all')html+=`<div class="navr"><div class="lbl mono">${esc(r.label)}</div></div>`;
   else html+=`<div class="navr"><button data-act="nav" data-d="-1" aria-label="Föregående period">‹</button><div class="lbl mono">${esc(r.label)}</div><button data-act="nav" data-d="1" aria-label="Nästa period" ${off>=0?'disabled':''}>›</button></div>`;
   html+=tapeHTML(allEnts);
+  if(!tr)return html+overviewHTML(kind,off,r,allEnts,inR,now)+`</div>`;
+  html+=`<button class="backov" data-act="filter" data-id="all">‹ Översikt alla räknare</button>`;
 
   // jämförelse mot föregående period (samma antal dagar om perioden pågår)
   let prevN=null;
