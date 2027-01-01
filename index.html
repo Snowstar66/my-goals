@@ -128,6 +128,11 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .help details[open] summary::after{transform:rotate(-135deg)}
 .help .hbody{padding:0 16px 14px;font-size:15px;line-height:1.45;color:var(--ink2)}
 .help .hbody p{margin:0 0 8px}.help .hbody p:last-child{margin-bottom:0}
+.card.factory{box-shadow:inset 0 0 0 2px var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface));margin-top:12px;padding:14px 16px}
+.card.factory>b{font-size:17px;color:var(--danger)}
+.card.factory p{font-size:15px;line-height:1.4;margin:8px 0 0}
+.card.factory #fconf{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:var(--surface2)}
+.btn:disabled{opacity:.4}
 .help .hnote{background:color-mix(in srgb,var(--warn) 12%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 55%,transparent);border-radius:12px;padding:12px 14px;margin:0 0 10px;color:var(--ink)}
 .help .hnote b{display:block;margin-bottom:4px}
 .help details.important summary{color:var(--warn)}
@@ -370,6 +375,12 @@ const BK_KEY='raknaren.lastbackup',SINCE_KEY='raknaren.since',SNOOZE_KEY='raknar
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 if(!Number(lsGet(SINCE_KEY)))lsSet(SINCE_KEY,Date.now());
+async function factoryReset(){
+  try{Object.keys(localStorage).filter(k=>k.indexOf('raknaren.')===0).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(x=>x.unregister()));}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}
+  try{location.replace(location.pathname+'?v='+Date.now());}catch(e){}
+}
 function markBackup(){lsSet(BK_KEY,Date.now());}
 function backupDue(){
   if(!S.entries.some(e=>!e.d))return false;
@@ -458,7 +469,8 @@ function dayCount(tid,dk,exceptId){let n=0;for(const e of S.entries)if(e.t===tid
 
 /* ---------- UI-tillstånd ---------- */
 const TABS=['registrera','statistik','logg','installningar'];
-const ui={tab:'registrera',period:'month',offset:0,filter:'all',logFilter:'all',logLimit:60,logMode:'cal',editList:false,calOff:0,calDay:dkey(new Date())};
+try{if(/[?&]v=\d+/.test(location.search)&&history.replaceState)history.replaceState(null,'',location.pathname);}catch(e){}
+const ui={factory:false,tab:'registrera',period:'month',offset:0,filter:'all',logFilter:'all',logLimit:60,logMode:'cal',editList:false,calOff:0,calDay:dkey(new Date())};
 try{const h=location.hash.slice(1);if(TABS.includes(h))ui.tab=h;}catch(e){}
 let charts={}, heatMap={}, toastTimer=null, sh=null;
 
@@ -953,8 +965,18 @@ function settingsView(){
     <div class="h2">Övrigt</div>
     <div class="acts" style="margin-top:0">
       <button class="btn ghost" data-act="${S.entries.some(e=>e.d)?'demo-off':'demo-on'}">${S.entries.some(e=>e.d)?'Ta bort exempeldata':'Ladda exempeldata'}</button>
-      <button class="btn danger" data-act="reset">Rensa allt</button>
-    </div>`;
+      <button class="btn danger" data-act="factory">Fabriksåterställ…</button>
+    </div>
+    ${ui.factory?`<div class="card factory" role="alertdialog" aria-label="Fabriksåterställ">
+      <b>⚠ Fabriksåterställ appen</b>
+      <p><b>Detta raderar allt på den här enheten</b>: alla registreringar, dina räknare och mål, appens namn, utseende och påminnelser. Det går inte att ångra.</p>
+      <p>Därefter hämtas appen på nytt i den senaste versionen och startar med standardräknarna. Efteråt väljer du själv om du vill läsa in en säkerhetskopia under Inställningar, Importera.</p>
+      <p><b>Ta en säkerhetskopia först</b> om du vill kunna få tillbaka något:</p>
+      <div class="acts" style="margin-top:0"><button class="btn" data-act="savebk">Dela eller spara fil</button><button class="btn ghost" data-act="copybk">Kopiera text</button></div>
+      <label class="lbl2" for="fconf">Extra kontroll: skriv ÅTERSTÄLL för att bekräfta</label>
+      <input type="text" id="fconf" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ÅTERSTÄLL">
+      <div class="acts"><button class="btn danger" id="fgo" data-act="factory-go" disabled>Radera allt och återställ</button><button class="btn ghost" data-act="factory-cancel">Avbryt</button></div>
+    </div>`:''}`;
 }
 
 /* ---------- Huvudrendering ---------- */
@@ -1144,12 +1166,15 @@ document.addEventListener('click',ev=>{
     case 'up':case 'down':{const i=S.trackers.findIndex(t=>t.id===id),j=a==='up'?i-1:i+1;if(j>=0&&j<S.trackers.length){[S.trackers[i],S.trackers[j]]=[S.trackers[j],S.trackers[i]];save();render();}break;}
     case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;S.trackers.push({id:uid(),name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();render();const els=document.querySelectorAll('.ed');const last=els[els.length-1];if(last){if(last.scrollIntoView)last.scrollIntoView({block:'center'});const inp=$('[data-f="name"]',last);inp.focus();inp.select();}break;}
     case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';save();render();});break;}
+    case 'factory':ui.factory=true;render();setTimeout(()=>{const f=document.getElementById('fconf');if(f&&f.scrollIntoView)f.scrollIntoView({block:'center'});},30);break;
+    case 'factory-cancel':ui.factory=false;render();break;
+    case 'factory-go':{const v=(($('#fconf')||{}).value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();if(v!=='ATERSTALL'){toast('Skriv ÅTERSTÄLL för att bekräfta');break;}factoryReset();break;}
     case 'bk-go':setTab('installningar');setTimeout(()=>{const h=document.getElementById('bkup');if(h&&h.scrollIntoView)h.scrollIntoView({block:'start'});},30);break;
     case 'bk-snooze':lsSet(SNOOZE_KEY,Date.now()+SNOOZE_DAYS*864e5);render();toast('Du påminns om en vecka');break;
     case 'savebk':{
       const txt=$('#bk').value,dt=new Date(),pad=n=>String(n).padStart(2,'0'),name=`mina-mal-sakerhetskopia-${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}.json`;
-      const done=()=>{markBackup();render();toast('Säkerhetskopian är delad eller sparad');};
-      const download=()=>{try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);done();}catch(e){toast('Kunde inte spara filen här. Använd Kopiera text i stället.');}};
+      const done=(verified)=>{if(verified!==false)markBackup();render();toast(verified===false?'Filen kunde inte verifieras som sparad här. Använd Kopiera text i stället.':'Säkerhetskopian är delad eller sparad');};
+      const download=()=>{try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);let framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}done(framed?false:true);}catch(e){toast('Kunde inte spara filen här. Använd Kopiera text i stället.');}};
       try{const f=new File([txt],name,{type:'application/json'});
         if(navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){navigator.share({files:[f],title:'Säkerhetskopia, '+(appName||'Mina mål'),text:'Säkerhetskopia från appen. Spara filen och välj den under Importera om du behöver återställa.'}).then(done,e=>{if(!e||e.name!=='AbortError')download();});break;}}catch(e){}
       download();break;}
@@ -1170,6 +1195,10 @@ document.addEventListener('click',ev=>{
       break;}
     case 'reset':arm(b,'Bekräfta: raderar allt',()=>{S=defaults();save();ui.filter='all';ui.logFilter='all';render();toast('Allt är rensat');});break;
   }
+});
+document.addEventListener('input',ev=>{
+  const el=ev.target;
+  if(el&&el.id==='fconf'){const g=document.getElementById('fgo');if(g)g.disabled=el.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()!=='ATERSTALL';}
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;
