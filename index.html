@@ -119,6 +119,19 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .rdel::before{content:"";position:absolute;inset:-8px}
 .h2row{display:flex;align-items:center;justify-content:space-between;margin:20px 0 0}
 .h2row .h2{margin:0 0 0 16px}
+.help{background:var(--surface);border-radius:16px;overflow:hidden}
+.help details{border-top:.5px solid var(--line)}
+.help details:first-child{border-top:0}
+.help summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;min-height:48px;font-size:17px;font-weight:500}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--chev);border-bottom:2px solid var(--chev);transform:rotate(45deg);flex:none;margin-right:4px;transition:transform .15s}
+.help details[open] summary::after{transform:rotate(-135deg)}
+.help .hbody{padding:0 16px 14px;font-size:15px;line-height:1.45;color:var(--ink2)}
+.help .hbody p{margin:0 0 8px}.help .hbody p:last-child{margin-bottom:0}
+.help .hbody b{color:var(--ink);font-weight:600}
+.banner.welcome{flex-direction:column;align-items:stretch;gap:4px}
+.banner.welcome b{font-size:17px}
+.banner.welcome .wact{display:flex;gap:18px}
 .linkbtn{font-size:17px;color:var(--accent-text);min-height:44px;padding:0 4px 0 16px;font-weight:500}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--tc)}
 .row .main{flex:1;min-width:0}
@@ -223,7 +236,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .btn.danger{background:color-mix(in srgb,var(--danger) 13%,transparent);color:var(--danger)}
 .btn.full{width:100%}
 .ed{background:var(--surface);border-radius:16px;padding:14px 16px 16px;margin-bottom:12px}
-.ed input[type=text],.ed input[type=number],.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],textarea{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:var(--surface2)}
+#appname,.ed input[type=text],.ed input[type=number],.sheet input[type=text],.sheet input[type=date],.sheet input[type=time],textarea{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:var(--surface2)}
 .sheet input[type=text],.sheet input[type=date],.sheet input[type=time]{background:var(--surface)}
 .ed .ico-in{width:60px;flex:none;text-align:center;font-size:22px}
 .ed .r1{display:flex;gap:8px;align-items:flex-end}
@@ -350,6 +363,9 @@ let S, storageOk=true;
 const THEME_KEY='raknaren.theme';
 let themePref='auto';
 try{themePref=localStorage.getItem(THEME_KEY)||'auto';}catch(e){}
+const WELCOME_KEY='raknaren.welcome';
+function welcomeSeen(){try{return localStorage.getItem(WELCOME_KEY)==='1';}catch(e){return false;}}
+function welcomeDone(){try{localStorage.setItem(WELCOME_KEY,'1');}catch(e){}}
 const NAME_KEY='raknaren.name',DEF_NAME='Mina mål';
 let appName=DEF_NAME;
 try{appName=(localStorage.getItem(NAME_KEY)||'').trim().slice(0,24)||DEF_NAME;}catch(e){}
@@ -514,7 +530,8 @@ function homeView(){
       <button class="more" data-act="more" data-id="${t.id}" aria-label="Registrera ${esc(t.name)} med eget datum, typ eller anteckning">⋯</button>
     </div>`;}).join('');
   const last=S.entries.slice().sort((a,b)=>b.ts-a.ts).filter(e=>trk(e.t)&&e.ts>=t1-7*864e5&&e.ts<t1);
-  return `<div class="tiles">${tiles}</div>
+  const welcome=(!welcomeSeen()&&!S.entries.length)?`<div class="banner welcome"><b>Välkommen till ${esc(appName)}</b><span>Tryck på plusknappen på ett kort för att registrera. Tryck på ⋯ för eget datum eller typ. Mål blir gröna, gränser blir röda.</span><div class="wact"><button data-act="welcome-help">Läs hjälpen</button><button data-act="welcome-close">Stäng</button></div></div>`:'';
+  return welcome+`<div class="tiles">${tiles}</div>
     <div class="h2row"><div class="h2">Senaste 7 dagarna</div>${last.length?`<button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
     ${last.length?(()=>{let h='',cur='';for(const e of last){const k=dkey(new Date(e.ts));if(k!==cur){if(cur)h+='</div>';cur=k;h+=`<div class="dayh">${esc(dayLabel(new Date(e.ts)))}</div><div class="list">`;}h+=rowHTML(e,true);}return h+'</div>';})():`<div class="list"><div class="empty">Inget registrerat de senaste 7 dagarna. Tryck på en ruta ovan.</div></div>`}`;
 }
@@ -635,7 +652,7 @@ function breakdownHTML(inR){
   if(!rows.length)return'';
   rows.sort((a,b)=>b.c-a.c);
   const max=rows[0].c,tot=rows.reduce((s,r)=>s+r.c,0);
-  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hb">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
+  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hbody">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
 }
 function heatHTML(r,list){
   const y=r.start.getFullYear(),jan1=new Date(y,0,1),ord0=dayOrd(monday(jan1)),days={};
@@ -906,6 +923,16 @@ function settingsView(){
       <input type="file" id="impfile" accept=".json,.txt,application/json,text/plain" style="margin-top:8px;max-width:100%">
       <div class="acts"><button class="btn ghost" data-act="merge">Slå ihop</button><button class="btn danger" data-act="replace">Ersätt allt</button></div>
     </div>
+    <div class="h2" id="hjalp">Hjälp</div>
+    <div class="help">
+      <details><summary>Så registrerar du</summary><div class="hbody"><p>Tryck på <b>plusknappen</b> på ett kort för att registrera direkt, med standardtypen och just nu. En knapp för att ångra visas en liten stund efteråt.</p><p>Tryck på <b>⋯</b> för att välja eget datum och klockslag, en annan typ eller skriva en anteckning.</p></div></details>
+      <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p></div></details>
+      <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
+      <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
+      <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Överst kan du döpa om hela appen.</p></div></details>
+      <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Appen skickar <b>ingenting</b> till någon server, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
+      <details><summary>Säkerhetskopia och ny telefon</summary><div class="hbody"><p>Rensar du webbläsarens data, eller byter telefon, försvinner registreringarna, eftersom de bara finns på enheten. Kopiera därför en säkerhetskopia då och då under Inställningar. Den kan du klistra in eller välja som fil på en ny telefon.</p><p>Lägg gärna appen på hemskärmen. På iPhone: Dela, sedan Lägg till på hemskärmen. På Android: menyn i Chrome, sedan Installera app.</p></div></details>
+    </div>
     <div class="h2">Övrigt</div>
     <div class="acts" style="margin-top:0">
       <button class="btn ghost" data-act="${S.entries.some(e=>e.d)?'demo-off':'demo-on'}">${S.entries.some(e=>e.d)?'Ta bort exempeldata':'Ladda exempeldata'}</button>
@@ -1063,6 +1090,8 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case 'tab':setTab(b.dataset.tab);break;
+    case 'welcome-close':welcomeDone();render();break;
+    case 'welcome-help':welcomeDone();setTab('installningar');setTimeout(()=>{const h=document.getElementById('hjalp');if(h){if(h.scrollIntoView)h.scrollIntoView({block:'start'});const f=document.querySelector('.help details');if(f)f.open=true;}},30);break;
     case 'quick':quickAdd(id);break;
     case 'more':openSheet({tid:id});break;
     case 'edit':openSheet({id});break;
