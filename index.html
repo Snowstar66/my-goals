@@ -1188,7 +1188,16 @@ document.addEventListener('click',ev=>{
       if(p.err){toast(esc(p.err));break;}
       const doIt=()=>{
         if(a==='replace'){S={v:2,trackers:p.trackers.length?p.trackers:defaults().trackers,entries:p.entries};}
-        else{const ti=new Set(S.trackers.map(t=>t.id)),ei=new Set(S.entries.map(e=>e.id));p.trackers.forEach(t=>{if(!ti.has(t.id))S.trackers.push(t);});p.entries.forEach(e=>{if(!ei.has(e.id))S.entries.push(e);});}
+        else{
+          // Samma id men annat namn betyder en annan räknare (t.ex. gamla standardräknare): läs in den som egen räknare så att registreringar inte hamnar under fel kategori.
+          const slug=n=>n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+          const remap={};
+          p.trackers.forEach(t=>{const ex=S.trackers.find(x=>x.id===t.id);
+            if(!ex){S.trackers.push(t);}
+            else if(ex.name.trim().toLowerCase()!==t.name.trim().toLowerCase()){const nid=t.id+'~'+slug(t.name);remap[t.id]=nid;if(!S.trackers.some(x=>x.id===nid))S.trackers.push(Object.assign({},t,{id:nid}));}});
+          const ei=new Set(S.entries.map(e=>e.id));
+          p.entries.forEach(e=>{if(!ei.has(e.id))S.entries.push(remap[e.t]?Object.assign({},e,{t:remap[e.t]}):e);});
+        }
         save();render();toast(`Importerade ${p.entries.length} registreringar`);
       };
       if(a==='replace')arm(b,`Bekräfta: ersätter allt`,doIt);else doIt();
