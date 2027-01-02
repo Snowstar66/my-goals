@@ -26,6 +26,7 @@
   --fill:rgba(118,118,128,.12); --seg-sel:#ffffff; --bar:rgba(249,249,249,.82);
   --ok:#248a3d; --ok-ink:#ffffff; --warn:#9a5b00; --gmix:#000000; --btn:#007aff; --btn-ink:#ffffff; --accent-text:#0066cc; --danger:#d70015;
   --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17; --c7:#6a4ce2; --c8:#ec4647;
+  --c9:#a2693d; --c10:#8fb300; --c11:#12a5cf; --c12:#64748b;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -34,7 +35,7 @@
     --line:rgba(84,84,88,.65); --grid:#303030; --axis:#48484a; --cell0:#2c2c2e; --chev:#48484a;
     --fill:rgba(118,118,128,.24); --seg-sel:#636366; --bar:rgba(29,29,31,.82);
     --ok:#30d158; --ok-ink:#0b0b0b; --warn:#ff9f0a; --gmix:#ffffff; --btn:#0a84ff; --btn-ink:#ffffff; --accent-text:#409cff; --danger:#ff453a;
-    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263; --c9:#c4875a; --c10:#a6cf1f; --c11:#3ec1e6; --c12:#94a3b8;
   }
 }
 :root[data-theme="dark"]{
@@ -43,11 +44,11 @@
   --line:rgba(84,84,88,.65); --grid:#303030; --axis:#48484a; --cell0:#2c2c2e; --chev:#48484a;
   --fill:rgba(118,118,128,.24); --seg-sel:#636366; --bar:rgba(29,29,31,.82);
   --ok:#30d158; --ok-ink:#0b0b0b; --warn:#ff9f0a; --gmix:#ffffff; --btn:#0a84ff; --btn-ink:#ffffff; --accent-text:#409cff; --danger:#ff453a;
-  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263; --c9:#c4875a; --c10:#a6cf1f; --c11:#3ec1e6; --c12:#94a3b8;
 }
 /* Glyffens färg på färgad ikonrunda: vit där kontrasten räcker (ljust läge), annars svart */
 [data-c]{--pi:#0b0b0b}
-:root:not([data-theme="dark"]) [data-c="1"],:root:not([data-theme="dark"]) [data-c="6"],:root:not([data-theme="dark"]) [data-c="7"],:root:not([data-theme="dark"]) [data-c="8"]{--pi:#ffffff}
+:root:not([data-theme="dark"]) [data-c="1"],:root:not([data-theme="dark"]) [data-c="6"],:root:not([data-theme="dark"]) [data-c="7"],:root:not([data-theme="dark"]) [data-c="8"],:root:not([data-theme="dark"]) [data-c="9"],:root:not([data-theme="dark"]) [data-c="12"]{--pi:#ffffff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [data-c]{--pi:#0b0b0b}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
@@ -100,6 +101,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .pbar i{display:block;height:100%;border-radius:4px;background:var(--tc);transition:width .3s ease}
 .pbar.ok i{background:var(--ok)}.pbar.warn i{background:var(--warn)}.pbar.bad i{background:var(--danger)}
 .pl{font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.urlbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:13px;overflow-wrap:anywhere;user-select:all}
+.qrwrap{display:grid;place-items:center;margin-top:12px}
+.qr{width:min(260px,100%);height:auto;border-radius:10px;background:#fff}
 .rflag{display:block;margin-top:8px;font-size:13px;font-weight:600}.rflag.warn{color:var(--warn)}.rflag.bad{color:var(--danger)}
 .riskline{font-size:13px;font-weight:600;color:var(--warn);margin:0 2px 10px}
 .dline{display:flex;align-items:center;gap:6px}
@@ -532,7 +536,7 @@ const DEFMAX={t1:1,t2:1,t3:2,t4:1,t5:1,t6:1,t7:1};
 const DEFWMAX={t1:2,t2:2,t3:14,t4:3,t5:2,t6:3,t7:3};
 function cleanTracker(t){
   const types=[...new Set((Array.isArray(t.types)?t.types:[]).map(x=>String(x).trim().slice(0,24)).filter(Boolean))];
-  const c=Math.min(8,Math.max(1,parseInt(t.c,10)||1));
+  const c=Math.min(12,Math.max(1,parseInt(t.c,10)||1));
   const max=Number.isFinite(Number(t.max))&&t.max!==null&&t.max!==undefined&&t.max!==''?Math.min(99,Math.max(0,Math.floor(Number(t.max)))):(DEFMAX[t.id]||0);
   const wmax=Number.isFinite(Number(t.wmax))&&t.wmax!==null&&t.wmax!==undefined&&t.wmax!==''?Math.min(99,Math.max(0,Math.floor(Number(t.wmax)))):(DEFWMAX[t.id]||0);
   return {id:String(t.id),name:String(t.name||'Ny räknare').slice(0,24),ico:normIco(t.ico),c,kind:t.kind==='limit'?'limit':'goal',max,wmax,types,def:types.includes(t.def)?t.def:(types[0]||null)};
@@ -1084,6 +1088,7 @@ const SETICO={
   look:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>',
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   save:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   adv:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
@@ -1097,7 +1102,7 @@ const trackerEd=(t,i)=>`<div class="ed" data-id="${t.id}" style="--tc:var(--c${t
     <div class="lbl2">Ikon</div>
     <div class="sw icons" role="group" aria-label="Ikon för ${esc(t.name)}">${Object.keys(ICONS).map(k=>`<button class="ip" data-act="icon" data-id="${t.id}" data-k="${k}" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-pressed="${t.ico===k}" aria-label="${ICONNAME[k]}">${iconHTML(k)}</button>`).join('')}</div>
     <div class="lbl2">Färg</div>
-    <div class="sw" role="group" aria-label="Färg för ${esc(t.name)}">${[1,2,3,4,5,6,7,8].map(c=>`<button style="--sc:var(--c${c})" data-act="color" data-id="${t.id}" data-c="${c}" aria-pressed="${t.c===c}" aria-label="Färg ${c}"></button>`).join('')}</div>
+    <div class="sw" role="group" aria-label="Färg för ${esc(t.name)}">${[1,2,3,4,5,6,7,8,9,10,11,12].map(c=>`<button style="--sc:var(--c${c})" data-act="color" data-id="${t.id}" data-c="${c}" aria-pressed="${t.c===c}" aria-label="Färg ${c}"></button>`).join('')}</div>
     <label for="et-${t.id}">Typer, separerade med komma (lämna tomt om du inte behöver typ)</label>
     <input type="text" id="et-${t.id}" data-f="types" value="${esc(t.types.join(', '))}" maxlength="200" autocomplete="off">
     <div class="two" style="grid-template-columns:1fr 1fr"><div><label for="em-${t.id}">${t.kind==='limit'?'Dagens gräns':'Dagens mål'}</label>
@@ -1113,7 +1118,116 @@ const trackerEd=(t,i)=>`<div class="ed" data-id="${t.id}" style="--tc:var(--c${t
       <button class="btn danger" data-act="deltracker" data-id="${t.id}" style="flex:1">Ta bort</button>
     </div>
   </div>`;
-const SPAGES={look:'Utseende och namn',rakn:'Räknare',backup:'Säkerhetskopia',hjalp:'Hjälp',om:'Om appen',adv:'Avancerat'};
+const SPAGES={look:'Utseende och namn',rakn:'Räknare',backup:'Säkerhetskopia',tipsa:'Tipsa en vän',hjalp:'Hjälp',om:'Om appen',adv:'Avancerat'};
+
+/* QR-kod (byte-läge, nivå M, version 1–10). Egen implementation, verifierad mot ZXing. */
+function qrMatrix(text){
+  const data=Array.from(new TextEncoder().encode(text));
+  const CAP=[0,14,26,42,62,84,106,122,152,180,213];
+  const BL=[null,[1,16,0,0,10],[1,28,0,0,16],[1,44,0,0,26],[2,32,0,0,18],[2,43,0,0,24],[4,27,0,0,16],[4,31,0,0,18],[2,38,2,39,22],[3,36,2,37,22],[4,43,1,44,26]];
+  let v=1;while(v<=10&&data.length>CAP[v])v++;
+  if(v>10)return null;
+  const n1=BL[v][0],d1=BL[v][1],n2=BL[v][2],d2=BL[v][3],ec=BL[v][4],total=n1*d1+n2*d2;
+  const bits=[],put=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>i)&1);};
+  put(4,4);put(data.length,v<10?8:16);data.forEach(b=>put(b,8));
+  const capb=total*8;put(0,Math.min(4,capb-bits.length));while(bits.length%8)bits.push(0);
+  for(let p=0xEC;bits.length<capb;p^=0xEC^0x11)put(p,8);
+  const cw=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];cw.push(b);}
+  const EXP=new Array(512),LOG=new Array(256);let x=1;
+  for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11D;}
+  for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  let gen=[1];
+  for(let i=0;i<ec;i++){const ng=new Array(gen.length+1).fill(0);for(let j=0;j<gen.length;j++){ng[j]^=gen[j];ng[j+1]^=mul(gen[j],EXP[i]);}gen=ng;}
+  const rs=d=>{const r=new Array(ec).fill(0);for(const b of d){const f=b^r.shift();r.push(0);if(f)for(let i=0;i<ec;i++)r[i]^=mul(gen[i+1],f);}return r;};
+  const blocks=[];let pos=0;
+  for(let i=0;i<n1+n2;i++){const len=i<n1?d1:d2;blocks.push(cw.slice(pos,pos+len));pos+=len;}
+  const eccs=blocks.map(rs),out=[];
+  for(let i=0;i<Math.max(d1,d2);i++)for(const b of blocks)if(i<b.length)out.push(b[i]);
+  for(let i=0;i<ec;i++)for(const e of eccs)out.push(e[i]);
+  const N=17+4*v,M=[],F=[];
+  for(let i=0;i<N;i++){M.push(new Array(N).fill(0));F.push(new Array(N).fill(false));}
+  const set=(r,c,val)=>{if(r>=0&&r<N&&c>=0&&c<N){M[r][c]=val?1:0;F[r][c]=true;}};
+  for(const q of [[0,0],[0,N-7],[N-7,0]])for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++){
+    const inn=dr>=0&&dr<=6&&dc>=0&&dc<=6;
+    set(q[0]+dr,q[1]+dc,inn&&(dr==0||dr==6||dc==0||dc==6||(dr>=2&&dr<=4&&dc>=2&&dc<=4)));
+  }
+  for(let i=8;i<N-8;i++){set(6,i,i%2==0);set(i,6,i%2==0);}
+  const AP=[[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]][v],la=AP[AP.length-1];
+  for(const r of AP)for(const c of AP){
+    if((r==6&&c==6)||(r==6&&c==la)||(r==la&&c==6))continue;
+    for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)set(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!=1);
+  }
+  for(let i=0;i<9;i++)if(i!=6){set(8,i,0);set(i,8,0);}
+  for(let i=0;i<8;i++){set(8,N-1-i,0);set(N-1-i,8,0);}
+  if(v>=7){
+    let rem=v;for(let i=0;i<12;i++)rem=(rem<<1)^((rem>>11)*0x1F25);
+    const vb=(v<<12)|rem;
+    for(let i=0;i<18;i++){const col=(vb>>i)&1,a=N-11+i%3,b=Math.floor(i/3);set(b,a,col);set(a,b,col);}
+  }
+  set(N-8,8,1);
+  const base=M.map(r=>r.slice()),tb=out.length*8;let idx=0;
+  for(let right=N-1;right>=1;right-=2){
+    if(right==6)right=5;
+    for(let vert=0;vert<N;vert++)for(let j=0;j<2;j++){
+      const c=right-j,up=((right+1)&2)==0,r=up?N-1-vert:vert;
+      if(!F[r][c]&&idx<tb){base[r][c]=(out[idx>>3]>>(7-(idx&7)))&1;idx++;}
+    }
+  }
+  const MK=[(r,c)=>(r+c)%2==0,(r,c)=>r%2==0,(r,c)=>c%3==0,(r,c)=>(r+c)%3==0,(r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2==0,(r,c)=>r*c%2+r*c%3==0,(r,c)=>(r*c%2+r*c%3)%2==0,(r,c)=>((r+c)%2+r*c%3)%2==0];
+  const build=m=>{
+    const X=base.map(r=>r.slice());
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!F[r][c]&&MK[m](r,c))X[r][c]^=1;
+    let rem=m;for(let i=0;i<10;i++)rem=(rem<<1)^((rem>>9)*0x537);
+    const fb=((m<<10)|rem)^0x5412,g=i=>(fb>>i)&1;
+    for(let i=0;i<=5;i++)X[i][8]=g(i);
+    X[7][8]=g(6);X[8][8]=g(7);X[8][7]=g(8);
+    for(let i=9;i<15;i++)X[8][14-i]=g(i);
+    for(let i=0;i<8;i++)X[8][N-1-i]=g(i);
+    for(let i=8;i<15;i++)X[N-15+i][8]=g(i);
+    X[N-8][8]=1;
+    return X;
+  };
+  const pen=X=>{
+    let p=0,dark=0;
+    const lines=[];
+    for(let i=0;i<N;i++){lines.push(X[i]);lines.push(X.map(r=>r[i]));}
+    for(const L of lines){
+      let run=1;
+      for(let i=1;i<=N;i++){if(i<N&&L[i]==L[i-1])run++;else{if(run>=5)p+=run-2;run=1;}}
+      const s=L.join('');
+      for(const pat of ['10111010000','00001011101']){let k=-1;while((k=s.indexOf(pat,k+1))>=0)p+=40;}
+    }
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      if(X[r][c])dark++;
+      if(r<N-1&&c<N-1&&X[r][c]==X[r][c+1]&&X[r][c]==X[r+1][c]&&X[r][c]==X[r+1][c+1])p+=3;
+    }
+    p+=(Math.ceil(Math.abs(dark*20/(N*N)-10))-1)*10;
+    return p;
+  };
+  let best=null,bp=1e9;
+  for(let m=0;m<8;m++){const X=build(m),q=pen(X);if(q<bp){bp=q;best=X;}}
+  return best;
+}
+function qrSvg(text,label){
+  const X=qrMatrix(text);if(!X)return '';
+  const n=X.length,q=4;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(X[r][c])d+=`M${c+q} ${r+q}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${n+2*q} ${n+2*q}" role="img" aria-label="${label||'QR-kod'}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+const SHARE_URL='';
+const SHARE_TEXT='Jag använder '+DEF_NAME+', en enkel app för vanor och mål. Ingen inloggning, och det du registrerar sparas bara på din egen telefon.';
+function shareUrl(){
+  if(SHARE_URL)return SHARE_URL;
+  try{if(window.self!==window.top)return '';}catch(e){return '';}
+  if(!/^https?:$/.test(location.protocol))return '';
+  return location.origin+location.pathname.replace(/index\.html$/,'');
+}
+function copyText(t){return new Promise(res=>{
+  const fb=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand('copy');document.body.removeChild(ta);res(!!ok);}catch(e){res(false);}};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>res(true),fb);}else fb();
+});}
 function settingsView(){
   const page=ui.settingsPage||'';
   const realEntries=S.entries.filter(e=>!e.d);
@@ -1125,7 +1239,7 @@ function settingsView(){
     `;
   if(page==='rakn'){
     return nav(SPAGES.rakn,'Inställningar')+`<div class="list">${S.trackers.map(t=>`<button class="srow" data-act="spage" data-p="tr:${t.id}"><span class="ib" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-hidden="true">${iconHTML(t.ico)}</span><span class="sl">${esc(t.name)}</span><span class="sv">${t.kind==='limit'?'gräns':'mål'} ${t.max||'–'}/${t.wmax||'–'}</span></button>`).join('')}</div>
-    ${S.trackers.length<8?`<button class="btn ghost full" data-act="addtracker" style="margin-top:12px">+ Lägg till räknare</button>`:`<p class="note">Högst 8 räknare.</p>`}
+    ${S.trackers.length<12?`<button class="btn ghost full" data-act="addtracker" style="margin-top:12px">+ Lägg till räknare</button>`:`<p class="note">Högst 12 räknare.</p>`}
     <p class="sub" style="margin:12px 16px 0">Tryck på en räknare för att ändra namn, ikon, färg, typer, mål, ordning eller ta bort den. Siffrorna visar dagens och veckans mål (eller gräns).</p>`;
   }
   if(page.indexOf('tr:')===0){
@@ -1145,12 +1259,23 @@ function settingsView(){
       <div class="acts"><button class="btn ghost" data-act="merge">Slå ihop</button><button class="btn danger" data-act="replace">Ersätt allt</button></div>
     </div>
     `;
+  if(page==='tipsa'){
+    const u=shareUrl();
+    if(!u)return nav(SPAGES.tipsa,'Inställningar')+`<div class="card" style="margin-top:0"><p class="sub" style="margin:0">Delning fungerar i den installerade webbappen. Den här förhandsvisningen har ingen egen webbadress att dela.</p></div>`;
+    return nav(SPAGES.tipsa,'Inställningar')+`<div class="card" style="margin-top:0">
+      <p class="sub" style="margin:0 0 12px">Skicka appen till någon som kan ha nytta av den. Det krävs inget konto, och allt de registrerar sparas bara på deras egen telefon.</p>
+      <div class="acts" style="margin-top:0"><button class="btn" data-act="shareapp">Dela appen</button><button class="btn ghost" data-act="copylink">Kopiera länk</button></div>
+      <div class="urlbox mono">${esc(u)}</div></div>
+    <div class="card"><h3>QR-kod</h3><div class="sub">Visa koden för någon som står bredvid dig. De öppnar kameran och riktar den mot koden.</div><div class="qrwrap">${qrSvg(u,'QR-kod till appen')}</div></div>
+    <div class="card"><h3>Tips till den som får länken</h3><div class="sub" style="margin:4px 0 0">På iPhone: öppna länken i Safari, tryck på delasymbolen och välj Lägg till på hemskärmen. På Android: öppna länken i Chrome, öppna menyn och välj Installera app eller Lägg till på startskärmen.</div></div>`;
+  }
   if(page==='hjalp')return nav(SPAGES.hjalp,'Inställningar')+`<div class="help">
       <details><summary>Så registrerar du</summary><div class="hbody"><p>Tryck på <b>plusknappen</b> på ett kort för att registrera direkt, med standardtypen och just nu. En knapp för att ångra visas en liten stund efteråt.</p><p>Tryck på <b>⋯</b> för att välja eget datum och klockslag, en annan typ eller skriva en anteckning.</p></div></details>
       <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar, Räknare.</p><p>Appen uppdaterar sig själv när du öppnar den eller när dygnet byts. Tryck på pilen vid datumet om något ser gammalt ut.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p><p>När få dagar återstår varnar ett mål med en gul rad om veckomålet blir svårt att nå, och med en röd rad om det inte längre hinns. Det räknas utifrån ditt dagsmål. Har du inget dagsmål kan appen inte avgöra det, och då visas ingen varning.</p></div></details>
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
       <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
       <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar, Räknare kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Under Utseende och namn kan du döpa om hela appen.</p></div></details>
+      <details><summary>Tipsa en vän</summary><div class="hbody"><p>Under Inställningar, Tipsa en vän finns en knapp som öppnar telefonens delningsmeny (SMS, meddelandeappar, e-post) och en QR-kod som en kompis kan skanna med kameran. Var och en får sin egen tomma app, och ingen ser vad du registrerar.</p></div></details>
       <details><summary>Var sparas datan, och vem ser den?</summary><div class="hbody"><p>Allt du registrerar och ställer in sparas <b>bara på den här enheten</b>, i webbläsarens lokala lagring. Det gäller registreringar, räknare, mål, namn och utseende.</p><p>Det du registrerar och ställer in <b>skickas aldrig någonstans</b>, och det finns inget konto. Den som har lagt ut appen kan därför inte se vad du registrerar eller hur du har ställt in den. Det gäller även andra som använder samma adress, eftersom var och en har sin egen kopia på sin egen telefon.</p><p>${document.querySelector('meta[name="mina-mal-stats"]')?'Besök räknas anonymt (antal besökare och sidvisningar, utan cookies), så att den som driver appen kan se ungefär hur många som använder den. Inget av det du registrerar ingår. ':''}Feedback skickas bara om du själv väljer det, via ditt eget e-postprogram. Appen kontrollerar också om det finns ett meddelande från den som driver den, till exempel om appen ska flyttas eller läggas ner. Då hämtas bara en liten textfil, och inget om dig skickas med.</p><p>Två saker att veta: den som har din olåsta telefon kan öppna appen och se allt, och en säkerhetskopia är vanlig text som du själv väljer vem du delar med.</p></div></details>
       <details class="important" open><summary>⚠ Viktigt: din data kan försvinna</summary><div class="hbody"><div class="hnote"><b>Ta en säkerhetskopia då och då.</b>Datan finns bara i webbläsarens lagring på den här telefonen. Det finns ingen molnkopia.</div><p><b>Det här raderar allt:</b> att rensa webbplatsdata eller cookies (på iPhone heter knappen "Rensa historik och webbplatsdata"), att avinstallera appen och att byta telefon. Att bara rensa listan över besökta sidor räcker oftast inte, men man kan inte alltid se skillnaden, så var försiktig.</p><p><b>iPhone:</b> Safari kan rensa lagringen för en webbplats som du inte har öppnat på ungefär en vecka. Lägg därför appen på hemskärmen, så är risken mindre.</p><p><b>Hemskärmen:</b> appen på hemskärmen har normalt egen lagring, skild från Safari. Det du registrerat i Safari följer alltså inte med. Flytta det med en säkerhetskopia.</p><p><b>Så gör du:</b> gå till Inställningar, Säkerhetskopia och tryck på Dela eller spara fil. Välj Mail och skicka till dig själv, eller spara i Filer. Du kan också kopiera texten och spara den i anteckningar. På en ny telefon klistrar du in den eller väljer filen under Importera.</p><p>Lägg appen på hemskärmen: på iPhone Dela, sedan Lägg till på hemskärmen. På Android menyn i Chrome, sedan Installera app.</p></div></details>
     </div>
@@ -1191,6 +1316,7 @@ function settingsView(){
     ${row('look','look',1,'Utseende och namn',esc(appName))}
     ${row('rakn','list',2,'Räknare',S.trackers.length+' st')}
     ${row('backup','save',3,'Säkerhetskopia',due?'Dags':(Number(lsGet(BK_KEY))?backupDays()+' d sedan':'Aldrig'),due?'warn':'')}
+    ${row('tipsa','share',6,'Tipsa en vän','')}
     ${row('hjalp','help',4,'Hjälp','')}
     ${row('om','info',7,'Om och feedback','Version '+APP_VERSION)}
     ${row('adv','adv',5,'Avancerat','')}
@@ -1350,6 +1476,8 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case 'tab':setTab(b.dataset.tab);break;
+    case 'shareapp':{const u=shareUrl();if(!u)break;const fbk=()=>copyText(SHARE_TEXT+' '+u).then(ok=>toast(ok?'Text och länk kopierade. Klistra in i ett meddelande.':'Kunde inte dela. Markera adressen och kopiera den själv.'));if(navigator.share){try{navigator.share({title:DEF_NAME,text:SHARE_TEXT,url:u}).catch(err=>{if(!err||err.name!=='AbortError')fbk();});}catch(e){fbk();}}else fbk();break;}
+    case 'copylink':{const u=shareUrl();if(u)copyText(u).then(ok=>toast(ok?'Länk kopierad':'Kunde inte kopiera. Markera adressen och kopiera den själv.'));break;}
     case 'refresh':{curDay=dkey(new Date());render();const rb=$('#rfbtn');if(rb){rb.classList.remove('spin');void rb.offsetWidth;rb.classList.add('spin');}try{checkNotice(false);}catch(e){}try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});}catch(e){}toast('Uppdaterat',null,1800);break;}
     case 'notice-close':if(notice)lsSet(NOTICE_KEY,notice.id);notice=null;render();break;
     case 'welcome-close':welcomeDone();render();break;
@@ -1388,7 +1516,7 @@ document.addEventListener('click',ev=>{
     case 'icon':{const t=trk(id);t.ico=b.dataset.k;save();render();break;}
     case 'color':{const t=trk(id);t.c=Number(b.dataset.c);save();render();break;}
     case 'up':case 'down':{const i=S.trackers.findIndex(t=>t.id===id),j=a==='up'?i-1:i+1;if(j>=0&&j<S.trackers.length){[S.trackers[i],S.trackers[j]]=[S.trackers[j],S.trackers[i]];save();render();}break;}
-    case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8].find(x=>!used.has(x))||1;const nid=uid();S.trackers.push({id:nid,name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();ui.settingsPage='tr:'+nid;render();window.scrollTo(0,0);const inp=$('[data-f="name"]');if(inp){inp.focus();inp.select();}break;}
+    case 'addtracker':{const used=new Set(S.trackers.map(t=>t.c));let c=[1,2,3,4,5,6,7,8,9,10,11,12].find(x=>!used.has(x))||1;const nid=uid();S.trackers.push({id:nid,name:'Ny räknare',ico:'star',c,kind:'goal',max:0,wmax:0,types:[],def:null});save();ui.settingsPage='tr:'+nid;render();window.scrollTo(0,0);const inp=$('[data-f="name"]');if(inp){inp.focus();inp.select();}break;}
     case 'deltracker':{const n=S.entries.filter(e=>e.t===id).length;arm(b,n?`Bekräfta (tar bort ${n} registreringar)`:'Bekräfta borttagning',()=>{S.trackers=S.trackers.filter(t=>t.id!==id);S.entries=S.entries.filter(e=>e.t!==id);if(ui.filter===id)ui.filter='all';if(ui.logFilter===id)ui.logFilter='all';ui.settingsPage='rakn';save();render();window.scrollTo(0,0);});break;}
     case 'spage':ui.settingsPage=b.dataset.p;ui.factory=false;render();window.scrollTo(0,0);break;
     case 'sback':{const pg=ui.settingsPage||'';ui.settingsPage=pg.indexOf('tr:')===0?'rakn':'';render();window.scrollTo(0,0);break;}

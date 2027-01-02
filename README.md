@@ -20,3 +20,8 @@ Redigera `notice.json` och pusha. Alla som öppnar appen online ser ett meddelan
 - `link` och `until` är valfria. Länken måste börja med https://.
 - För att ta bort ett meddelande: sätt `text` till tom sträng.
 - Meddelandet når bara dem som öppnar appen och har nätet på.
+
+## Dela appen och egen adress
+Under Inställningar, Tipsa en vän finns delningsknapp och QR-kod. Som standard används den adress appen körs på. För att låsa en annan adress, sätt konstanten `SHARE_URL` i `index.html` (källan i `raknaren/index.html`).
+
+Viktigt om adressbyte: webbläsaren sparar datan per adress. Den som redan använder appen på en gammal adress kan inte flytta sin data automatiskt till en ny adress, utan måste ta en säkerhetskopia och läsa in den på den nya. Välj därför adress innan appen sprids brett, och behåll den gamla adressen aktiv i Vercel (Domains) så länge någon använder den.
