@@ -100,6 +100,14 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .pbar i{display:block;height:100%;border-radius:4px;background:var(--tc);transition:width .3s ease}
 .pbar.ok i{background:var(--ok)}.pbar.warn i{background:var(--warn)}.pbar.bad i{background:var(--danger)}
 .pl{font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rflag{display:block;margin-top:8px;font-size:13px;font-weight:600}.rflag.warn{color:var(--warn)}.rflag.bad{color:var(--danger)}
+.riskline{font-size:13px;font-weight:600;color:var(--warn);margin:0 2px 10px}
+.dline{display:flex;align-items:center;gap:6px}
+.rfbtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--btn);flex:none;margin:-6px 0}
+.rfbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rfbtn.spin svg{animation:rfs .6s linear}
+@keyframes rfs{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rfbtn.spin svg{animation:none}}
 .pl.ok{color:var(--ok)}.pl.warn{color:var(--warn)}.pl.bad{color:var(--danger)}
 .tile .bigl{font-size:13px;color:var(--ink2);align-self:flex-end;padding-bottom:6px}
 .wk{display:flex;gap:6px;margin-left:auto;margin-right:10px}
@@ -356,7 +364,7 @@ textarea{padding:10px 12px;min-height:110px;font:13px/1.4 ui-monospace,Menlo,Con
 <body>
 <div class="wrap">
   <header class="top">
-    <div><div class="date" id="today"></div><h1 id="ttl">Mina mål</h1></div>
+    <div><div class="dline"><div class="date" id="today"></div><button class="rfbtn" id="rfbtn" data-act="refresh" aria-label="Uppdatera" title="Uppdatera"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div><h1 id="ttl">Mina mål</h1></div>
     <button class="iconbtn" data-act="tab" data-tab="installningar" aria-label="Inställningar">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -618,6 +626,7 @@ function homeView(){
   if(!S.trackers.length)return `<div class="card empty">Du har inga räknare än.<div class="acts"><button class="btn" data-act="tab" data-tab="installningar">Lägg till en räknare</button></div></div>`;
   const now=new Date(),t0=+sod(now),t1=t0+864e5,w0=+monday(now),w1=w0+7*864e5,m0=+new Date(now.getFullYear(),now.getMonth(),1),m1=+new Date(now.getFullYear(),now.getMonth()+1,1);
   const mondayD=monday(now),WK=['M','T','O','T','F','L','S'];
+  let riskN=0;
   const tiles=S.trackers.map(t=>{
     const L=S.entries.filter(e=>e.t===t.id),tn=counts(L,t0,t1),wn=counts(L,w0,w1),lim=t.kind==='limit';
     const full=!lim&&t.max>0&&tn>=t.max,wdone=!lim&&t.wmax>0&&wn>=t.wmax;
@@ -629,11 +638,16 @@ function homeView(){
     const cls=lim?(st===3?' bad':st===2?' warn2':st===1?' warn1':''):(full?' full':'');
     const bigCls=lim?(wl===3?' bad':wl>=1?' warn':''):(wdone?' ok':'');
     const bigl=t.wmax>0?(lim?'av max '+t.wmax+' i veckan':(wdone?'✓ ':'')+'av '+t.wmax+' i veckan'):'i veckan';
-    let prog='';
+    let prog='',rflag='';
+    if(!lim&&t.wmax>0&&!wdone&&t.max>0){
+      const daysAfter=6-dowIdx(now),room=Math.max(0,t.max-tn),cap=room+daysAfter*t.max,need=t.wmax-wn,dl2=(room>0?1:0)+daysAfter;
+      if(cap<need){rflag=`<span class="rflag bad">⚠ Veckomålet hinns inte: ${need} kvar, högst ${cap} möjliga</span>`;riskN++;}
+      else if(dl2<=4&&need>=0.6*cap){rflag=`<span class="rflag warn">⚠ Svårt att nå veckomålet: ${need} kvar på ${dl2} ${dl2===1?'dag':'dagar'}</span>`;riskN++;}
+    }
     if(t.wmax>0){
       const pct=Math.min(100,Math.round(wn/t.wmax*100)),rem=t.wmax-wn;let pc='',lab;
       if(lim){if(wn>t.wmax){pc=' bad';lab=SK+' '+(wn-t.wmax)+' över veckogränsen';}else if(wn===t.wmax){pc=' warn';lab='Veckogränsen nådd';}else{pc=wl===1?' warn':'';lab=rem+' kvar till veckogränsen';}}
-      else if(wdone){pc=' ok';lab='★ Veckomålet nått';}else lab=rem+' kvar till veckomålet';
+      else if(wdone){pc=' ok';lab='★ Veckomålet nått';}else{lab=rem+' kvar till veckomålet';if(rflag)pc=rflag.indexOf('rflag bad')>0?' bad':' warn';}
       prog=`<span class="wprog"><span class="pbar${pc}" role="progressbar" aria-valuemin="0" aria-valuemax="${t.wmax}" aria-valuenow="${wn}" aria-label="Veckans framsteg"><i style="width:${pct}%"></i></span><span class="pl${pc}">${lab}</span></span>`;
     }
     const aria=(full||st>=2)?'. Du får en varning om du registrerar fler':'';
@@ -641,7 +655,7 @@ function homeView(){
       <button class="tile-main" data-act="quick" data-id="${t.id}" aria-label="Registrera ${esc(t.name)} nu${t.def?', '+esc(t.def):''}${aria}">
         <span class="thead"><span class="ico" aria-hidden="true">${iconHTML(t.ico)}</span><span class="name">${esc(t.name)}</span></span>
         <span class="nrow"><span class="big${bigCls}">${wn}</span><span class="bigl">${bigl}</span><span class="wk" aria-hidden="true">${strip}</span><span class="plus" aria-hidden="true"><span class="pb">${st===3?`<span class="sk">${SK}</span>`:`<svg viewBox="0 0 24 24">${full?'<path d="M5 12.5l4.5 4.5L19 7.5"/>':'<path d="M12 5v14M5 12h14"/>'}</svg>`}</span></span></span>
-        ${prog}
+        ${prog}${rflag}
         <span class="sub s1">${l1}${t.def?' · '+esc(t.def):''}</span>
         <span class="sub">${l2}</span>
       </button>
@@ -651,7 +665,8 @@ function homeView(){
   const bkBanner=backupDue()?`<div class="banner welcome warn"><b>Dags för säkerhetskopia</b><span>${Number(lsGet(BK_KEY))?`Det är ${backupDays()} dagar sedan du senast tog en säkerhetskopia.`:`Du har inte tagit någon säkerhetskopia än.`} Din data finns bara på den här telefonen och försvinner om webbdatan rensas eller du byter telefon.</span><div class="wact"><button data-act="bk-go">Säkerhetskopiera nu</button><button data-act="bk-snooze">Påminn om en vecka</button></div></div>`:'';
   const noticeBanner=notice?`<div class="banner welcome"><b>Meddelande</b><span>${esc(notice.text)}</span><div class="wact">${notice.link?`<a class="linkbtn" style="padding:0;min-height:44px;display:inline-flex;align-items:center" href="${esc(notice.link)}" target="_blank" rel="noopener">Läs mer</a>`:''}<button data-act="notice-close">Uppfattat</button></div></div>`:'';
   const welcome=noticeBanner+bkBanner+((!welcomeSeen()&&!S.entries.length)?`<div class="banner welcome"><b>Välkommen till ${esc(appName)}</b><span>Tryck på plusknappen på ett kort för att registrera. Tryck på ⋯ för eget datum eller typ. Mål blir gröna, gränser blir röda.</span><div class="wact"><button data-act="welcome-help">Läs hjälpen</button><button data-act="welcome-close">Stäng</button></div></div>`:'');
-  return welcome+`<div class="tiles">${tiles}</div>
+  const riskLine=riskN?`<div class="riskline" role="note">⚠ ${riskN} veckomål är svåra eller omöjliga att nå den här veckan.</div>`:'';
+  return welcome+riskLine+`<div class="tiles">${tiles}</div>
     <div class="h2row"><div class="h2">Senaste 7 dagarna</div>${last.length?`<button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
     ${last.length?(()=>{let h='',cur='';for(const e of last){const k=dkey(new Date(e.ts));if(k!==cur){if(cur)h+='</div>';cur=k;h+=`<div class="dayh">${esc(dayLabel(new Date(e.ts)))}</div><div class="list">`;}h+=rowHTML(e,true);}return h+'</div>';})():`<div class="list"><div class="empty">Inget registrerat de senaste 7 dagarna. Tryck på en ruta ovan.</div></div>`}`;
 }
@@ -1132,7 +1147,7 @@ function settingsView(){
     `;
   if(page==='hjalp')return nav(SPAGES.hjalp,'Inställningar')+`<div class="help">
       <details><summary>Så registrerar du</summary><div class="hbody"><p>Tryck på <b>plusknappen</b> på ett kort för att registrera direkt, med standardtypen och just nu. En knapp för att ångra visas en liten stund efteråt.</p><p>Tryck på <b>⋯</b> för att välja eget datum och klockslag, en annan typ eller skriva en anteckning.</p></div></details>
-      <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar, Räknare.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p></div></details>
+      <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar, Räknare.</p><p>Appen uppdaterar sig själv när du öppnar den eller när dygnet byts. Tryck på pilen vid datumet om något ser gammalt ut.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p><p>När få dagar återstår varnar ett mål med en gul rad om veckomålet blir svårt att nå, och med en röd rad om det inte längre hinns. Det räknas utifrån ditt dagsmål. Har du inget dagsmål kan appen inte avgöra det, och då visas ingen varning.</p></div></details>
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
       <details><summary>Så läser du statistiken</summary><div class="hbody"><p>Välj period (vecka, månad, kvartal, år eller totalt) och bläddra med pilarna. Tryck på en räknare i bandet överst för att titta på bara den.</p><p>Prognoserna är en <b>rak förlängning</b> av din takt de senaste veckorna. De tar inte hänsyn till säsong eller veckodag, och de är osäkrare ju mindre data du har. Läs dem som en fingervisning, inte som ett löfte.</p></div></details>
       <details><summary>Egna räknare och namn</summary><div class="hbody"><p>Under Inställningar, Räknare kan du byta namn, ikon och färg, välja typer, sätta mål, ändra ordning, ta bort räknare och lägga till nya. Under Utseende och namn kan du döpa om hela appen.</p></div></details>
@@ -1335,6 +1350,7 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case 'tab':setTab(b.dataset.tab);break;
+    case 'refresh':{curDay=dkey(new Date());render();const rb=$('#rfbtn');if(rb){rb.classList.remove('spin');void rb.offsetWidth;rb.classList.add('spin');}try{checkNotice(false);}catch(e){}try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});}catch(e){}toast('Uppdaterat',null,1800);break;}
     case 'notice-close':if(notice)lsSet(NOTICE_KEY,notice.id);notice=null;render();break;
     case 'welcome-close':welcomeDone();render();break;
     case 'welcome-help':welcomeDone();ui.settingsPage='hjalp';ui.keepPage=true;setTab('installningar');setTimeout(()=>{const f=document.querySelector('.help details');if(f)f.open=true;},30);break;
@@ -1451,7 +1467,14 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sh)closeSheet();}
 window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==ui.tab){ui.tab=h;render();}}catch(e){}});
 
 applyTheme();applyName();S=load();save();render();checkNotice(true);
-try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkNotice(false);});}catch(e){}
+let curDay=dkey(new Date());
+function dayCheck(fromVisible){
+  const k=dkey(new Date());
+  if(k!==curDay){curDay=k;render();return;}
+  if(fromVisible&&ui.tab!=='installningar')render();
+}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkNotice(false);dayCheck(true);}});}catch(e){}
+try{window.addEventListener('pageshow',()=>dayCheck(true));window.addEventListener('focus',()=>dayCheck(false));setInterval(()=>dayCheck(false),30000);}catch(e){}
 
 /* PWA: offline-cache och beständig lagring */
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
