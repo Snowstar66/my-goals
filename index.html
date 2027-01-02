@@ -107,6 +107,44 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .urlbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:13px;overflow-wrap:anywhere;user-select:all}
 .qrwrap{display:grid;place-items:center;margin-top:12px}
 .qr{width:min(260px,100%);height:auto;border-radius:10px;background:#fff}
+.intro{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;justify-content:center;overflow-y:auto;overscroll-behavior:contain}
+.ibox{width:100%;max-width:520px;min-height:100%;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom))}
+.itop{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.istep{font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
+.itop .linkbtn{padding:0 0 0 16px}
+.ibody{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:8px 0 16px}
+.ipage{animation:ifade .3s ease}
+@keyframes ifade{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.iill{display:flex;flex-direction:column;gap:10px;align-items:stretch;justify-content:center;min-height:190px}
+.ititle{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin:0}
+.itext{font-size:17px;line-height:1.45;color:var(--ink2);margin:0}
+.idots{display:flex;justify-content:center;gap:8px;margin:4px 0 16px}
+.idots button{width:8px;height:8px;border-radius:50%;background:var(--axis);padding:0;position:relative}
+.idots button::after{content:"";position:absolute;inset:-18px -6px}
+.idots button[aria-current="step"]{background:var(--btn);width:22px;border-radius:4px}
+.inav{display:flex;justify-content:space-between;gap:12px}
+.inav .btn{flex:1;min-height:50px;font-size:17px}
+.inav span{flex:1}
+.il-logo{width:112px;height:112px;align-self:center;filter:drop-shadow(0 8px 18px rgba(0,0,0,.18))}
+.il-tile{pointer-events:none}
+.il-tile .tile-main{cursor:default}
+.il-more{pointer-events:none}
+.il-hint{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:14px;font-weight:600;color:var(--btn);padding-right:6px}
+.il-arrow{display:inline-block;animation:ibounce 1.2s ease-in-out infinite;font-size:18px}
+@keyframes ibounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.il-pulse{box-shadow:0 0 0 0 color-mix(in srgb,var(--btn) 45%,transparent);animation:ipulse 1.6s ease-out infinite}
+@keyframes ipulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--btn) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.il-card{background:var(--surface);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.il-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.il-sw{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.il-sw i{width:22px;height:22px;border-radius:50%;display:block}
+.il-field{width:100%;background:var(--fill);border-radius:10px;padding:10px 12px;font-size:17px}
+.il-goals{display:flex;gap:18px;font-size:15px;color:var(--ink2)}
+.il-goals b{color:var(--ink);font-weight:700;margin-left:4px}
+.il-chart{width:100%;max-width:300px;height:auto}
+.il-lock{display:inline-flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--ok) 14%,var(--surface));color:var(--ok);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+.il-lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.ipage,.il-arrow,.il-pulse{animation:none}}
 .rflag{display:block;margin-top:8px;font-size:13px;font-weight:600}.rflag.warn{color:var(--warn)}.rflag.bad{color:var(--danger)}
 .riskline{font-size:13px;font-weight:600;color:var(--warn);margin:0 2px 10px}
 .dline{display:flex;align-items:center;gap:6px}
@@ -674,7 +712,7 @@ function homeView(){
   const last=S.entries.slice().sort((a,b)=>b.ts-a.ts).filter(e=>trk(e.t)&&e.ts>=t1-7*864e5&&e.ts<t1);
   const bkBanner=backupDue()?`<div class="banner welcome warn"><b>Dags för säkerhetskopia</b><span>${Number(lsGet(BK_KEY))?`Det är ${backupDays()} dagar sedan du senast tog en säkerhetskopia.`:`Du har inte tagit någon säkerhetskopia än.`} Din data finns bara på den här telefonen och försvinner om webbdatan rensas eller du byter telefon.</span><div class="wact"><button data-act="bk-go">Säkerhetskopiera nu</button><button data-act="bk-snooze">Påminn om en vecka</button></div></div>`:'';
   const noticeBanner=notice?`<div class="banner welcome"><b>Meddelande</b><span>${esc(notice.text)}</span><div class="wact">${notice.link?`<a class="linkbtn" style="padding:0;min-height:44px;display:inline-flex;align-items:center" href="${esc(notice.link)}" target="_blank" rel="noopener">Läs mer</a>`:''}<button data-act="notice-close">Uppfattat</button></div></div>`:'';
-  const welcome=noticeBanner+bkBanner+((!welcomeSeen()&&!S.entries.length)?`<div class="banner welcome"><b>Välkommen till ${esc(appName)}</b><span>Tryck på plusknappen på ett kort för att registrera. Tryck på ⋯ för eget datum eller typ. Mål blir gröna, gränser blir röda.</span><div class="wact"><button data-act="welcome-help">Läs hjälpen</button><button data-act="welcome-close">Stäng</button></div></div>`:'');
+  const welcome=noticeBanner+bkBanner;
   const riskLine=riskN?`<div class="riskline" role="note">⚠ ${riskN} veckomål är svåra eller omöjliga att nå den här veckan.</div>`:'';
   return welcome+riskLine+`<div class="tiles">${tiles}</div>
     <div class="h2row"><div class="h2">Senaste 7 dagarna</div>${last.length?`<button class="linkbtn" data-act="toggleedit">${ui.editList?'Klar':'Ändra'}</button>`:''}</div>
@@ -1275,7 +1313,8 @@ function settingsView(){
     <div class="card"><h3>QR-kod</h3><div class="sub">Visa koden för någon som står bredvid dig. De öppnar kameran och riktar den mot koden.</div><div class="qrwrap">${qrSvg(u,'QR-kod till appen')}</div></div>
     <div class="card"><h3>Tips till den som får länken</h3><div class="sub" style="margin:4px 0 0">På iPhone: öppna länken i Safari, tryck på delasymbolen och välj Lägg till på hemskärmen. På Android: öppna länken i Chrome, öppna menyn och välj Installera app eller Lägg till på startskärmen.</div></div>`;
   }
-  if(page==='hjalp')return nav(SPAGES.hjalp,'Inställningar')+`<div class="help">
+  if(page==='hjalp')return nav(SPAGES.hjalp,'Inställningar')+`<div class="acts" style="margin-top:0"><button class="btn ghost full" data-act="intro-open">Visa introduktionen igen</button></div>
+    <div class="help">
       <details><summary>Så registrerar du</summary><div class="hbody"><p>Tryck på <b>plusknappen</b> på ett kort för att registrera direkt, med standardtypen och just nu. En knapp för att ångra visas en liten stund efteråt.</p><p>Tryck på <b>⋯</b> för att välja eget datum och klockslag, en annan typ eller skriva en anteckning.</p></div></details>
       <details><summary>Mål och gräns</summary><div class="hbody"><p>En räknare är antingen ett <b>mål</b> (mer är bra) eller en <b>gräns</b> (mindre är bra). Du väljer under Inställningar, Räknare.</p><p>Appen uppdaterar sig själv när du öppnar den eller när dygnet byts. Tryck på pilen vid datumet om något ser gammalt ut.</p><p>Ett mål blir grönt när dagens mål är nått, och veckosiffran blir grön när veckomålet är nått. En gräns blir gul när du närmar dig, och röd med en dödskalle när du har gått över.</p><p>Du ställer in mål eller gräns per dag och per vecka. 0 betyder att inget är satt.</p><p>När få dagar återstår varnar ett mål med en gul rad om veckomålet blir svårt att nå, och med en röd rad om det inte längre hinns. Det räknas utifrån ditt dagsmål. Har du inget dagsmål kan appen inte avgöra det, och då visas ingen varning.</p></div></details>
       <details><summary>Rätta eller ta bort</summary><div class="hbody"><p>Gå till fliken <b>Logg</b> och tryck på en registrering. Där kan du ändra datum, tid, typ och anteckning, flytta den till en annan räknare eller ta bort den.</p><p>På startsidan tar du bort snabbt med <b>Ändra</b> ovanför listan. Kalendern i Logg visar vilka dagar du har registrerat, och du kan lägga till en registrering för en viss dag.</p></div></details>
@@ -1327,6 +1366,64 @@ function settingsView(){
     ${row('om','info',7,'Om och feedback','Version '+APP_VERSION)}
     ${row('adv','adv',5,'Avancerat','')}
   </div>`;
+}
+
+
+/* ---------- Introduktion (första start, och från Hjälp) ---------- */
+const PLUSSVG='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+function ilTile(o){
+  const wk=['M','T','O','T','F','L','S'].map((ch,i)=>`<span class="wd"><i class="${o.days.indexOf(i)>=0?'on':''}${i===o.today?' td':''}"></i><em${i===o.today?' class="td"':''}>${ch}</em></span>`).join('');
+  return `<div class="tile il-tile${o.cls||''}" data-c="${o.c}" style="--tc:var(--c${o.c})"><div class="tile-main">
+    <span class="thead"><span class="ico">${iconHTML(o.ico)}</span><span class="name">${o.name}</span></span>
+    <span class="nrow"><span class="big${o.bigc||''}">${o.big}</span><span class="bigl">${o.bigl}</span><span class="wk">${wk}</span><span class="plus"><span class="pb${o.pulse?' il-pulse':''}">${o.plus||PLUSSVG}</span></span></span>
+    ${o.prog}<span class="sub s1">${o.s1}</span></div>${o.more?'<span class="more il-more">⋯</span>':''}</div>`;
+}
+const ilProg=(pct,cls,lab)=>`<span class="wprog"><span class="pbar${cls}"><i style="width:${pct}%"></i></span><span class="pl${cls}">${lab}</span></span>`;
+function introPages(){
+  const pick=['dumbbell','paw','book','heart','bike','cup','moon','sun'].filter(k=>ICONS[k]);
+  const sw=[1,2,3,4,5,6,7,8,9,10,11,12].map(c=>`<i style="background:var(--c${c})"></i>`).join('');
+  const bars=[3,5,4,7,6,8,9].map((v,i)=>`<rect x="${8+i*20}" y="${70-v*7}" width="12" height="${v*7}" rx="3" fill="var(--c1)" opacity="${i===6?1:.55}"/>`).join('');
+  return [
+   {t:'Välkommen till '+esc(appName),x:'Ett enkelt sätt att hålla koll på det du vill göra mer eller mindre av. Träning, promenader, läsning, godis eller något helt eget. Ett tryck per registrering.',
+    ill:`<svg class="il-logo" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="var(--btn)"/><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M34 40v40M48 40v40M62 40v40M76 40v40"/><path d="M28 74L84 46"/></g><circle cx="92" cy="82" r="13" fill="#fff"/><path d="M92 75v14M85 82h14" stroke="var(--btn)" stroke-width="4" stroke-linecap="round"/></svg>`},
+   {t:'Registrera med ett tryck',x:'Tryck på plusknappen på ett kort när du har gjort något. Tryck på ⋯ om du vill välja eget datum, en typ eller skriva en anteckning. Blev det fel kan du ångra direkt, eller rätta senare under Logg.',
+    ill:ilTile({c:1,ico:'dumbbell',name:'Styrketräning',big:1,bigl:'av 2 i veckan',days:[1],today:2,pulse:true,more:true,prog:ilProg(50,'','1 kvar till veckomålet'),s1:'Idag 0 av 1 · Gym'})+'<div class="il-hint"><span class="il-arrow" aria-hidden="true">↑</span>Tryck på plus för att registrera</div>'},
+   {t:'Sätt mål, eller gränser',x:'Ett mål är något du vill göra mer av, med mål per dag och per vecka. En gräns är något du vill göra mindre av. Korten visar hur långt du har kvar, blir gröna när målet är nått och varnar när du går över en gräns.',
+    ill:ilTile({c:4,ico:'book',name:'Läsning',big:3,bigc:' ok',bigl:'✓ av 3 i veckan',days:[0,2,4],today:5,plus:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',prog:ilProg(100,' ok','★ Veckomålet nått'),s1:'✓ Dagens mål nått (1/1)',cls:' full'})
+       +ilTile({c:5,ico:'candy',name:'Godisdag',big:3,bigc:' bad',bigl:'av max 2 i veckan',days:[1,3,5],today:5,plus:'<span class="sk">'+SK+'</span>',prog:ilProg(100,' bad',SK+' 1 över veckogränsen'),s1:'Gräns nådd idag',cls:' bad'})},
+   {t:'Gör den till din egen',x:'Under Inställningar, Räknare lägger du till egna räknare (upp till 12), väljer ikon och färg och sätter dina egna mål och gränser. Du kan också döpa om hela appen.',
+    ill:`<div class="il-card"><div class="il-row">${pick.map((k,i)=>`<span class="ib md" data-c="${i+1}" style="--tc:var(--c${i+1})">${iconHTML(k)}</span>`).join('')}</div><div class="il-sw">${sw}</div><div class="il-field">Min egen räknare</div><div class="il-goals"><span>Per dag <b>1</b></span><span>Per vecka <b>3</b></span></div></div>`},
+   {t:'Följ utvecklingen',x:'Statistiken visar trender, veckor i rad och prognoser för varje räknare, och en översikt för alla. Det du registrerar sparas bara i den här appen på din telefon. Ta en säkerhetskopia då och då under Inställningar.',
+    ill:`<div class="il-card"><svg viewBox="0 0 160 84" class="il-chart" aria-hidden="true">${bars}<polyline points="14,56 34,42 54,48 74,30 94,34 114,18 134,14" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="71" x2="156" y2="71" stroke="var(--ink2)" stroke-opacity=".35"/></svg><div class="il-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Bara på din telefon</div></div>`}
+  ];
+}
+let introEl=null,introSwipe=0;
+function introRender(){
+  if(!introEl)return;
+  const P=introPages(),i=Math.max(0,Math.min(P.length-1,ui.intro||0)),pg=P[i],last=i===P.length-1;
+  introEl.innerHTML=`<div class="ibox"><div class="itop"><span class="istep" aria-live="polite">${i+1} av ${P.length}</span>${last?'<span></span>':'<button class="linkbtn" data-act="welcome-close">Hoppa över</button>'}</div>
+    <div class="ibody ipage"><div class="iill">${pg.ill}</div><h2 class="ititle">${pg.t}</h2><p class="itext">${esc(pg.x)}</p></div>
+    <div class="idots" role="group" aria-label="Sida">${P.map((_,k)=>`<button data-act="intro-go" data-i="${k}" aria-label="Sida ${k+1}" aria-current="${k===i?'step':'false'}"></button>`).join('')}</div>
+    <div class="inav">${i>0?'<button class="btn ghost" data-act="intro-prev">Tillbaka</button>':'<span></span>'}${last?'<button class="btn" data-act="welcome-close" id="intro-primary">Kom igång</button>':'<button class="btn" data-act="intro-next" id="intro-primary">Nästa</button>'}</div></div>`;
+  const b=introEl.querySelector('#intro-primary');if(b){try{b.focus({preventScroll:true});}catch(e){b.focus();}}
+}
+function openIntro(p){
+  if(introEl)return;
+  ui.intro=p||0;
+  introEl=document.createElement('div');introEl.id='intro';introEl.className='intro';introEl.setAttribute('role','dialog');introEl.setAttribute('aria-modal','true');introEl.setAttribute('aria-label','Introduktion');
+  document.body.appendChild(introEl);
+  [...document.body.children].forEach(c=>{if(c!==introEl&&c.tagName!=='SCRIPT'){c.setAttribute('inert','');}});
+  document.body.style.overflow='hidden';
+  introEl.addEventListener('touchstart',e=>{introSwipe=e.changedTouches[0].clientX;},{passive:true});
+  introEl.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-introSwipe;if(Math.abs(dx)>60)introStep(dx<0?1:-1);},{passive:true});
+  introRender();
+}
+function introStep(d){const n=introPages().length;ui.intro=Math.max(0,Math.min(n-1,(ui.intro||0)+d));introRender();}
+function closeIntro(){
+  if(!introEl)return;
+  introEl.remove();introEl=null;
+  [...document.body.children].forEach(c=>c.removeAttribute('inert'));
+  document.body.style.overflow='';
 }
 
 /* ---------- Huvudrendering ---------- */
@@ -1486,8 +1583,11 @@ document.addEventListener('click',ev=>{
     case 'copylink':{const u=shareUrl();if(u)copyText(u).then(ok=>toast(ok?'Länk kopierad':'Kunde inte kopiera. Markera adressen och kopiera den själv.'));break;}
     case 'refresh':{curDay=dkey(new Date());render();const rb=$('#rfbtn');if(rb){rb.classList.remove('spin');void rb.offsetWidth;rb.classList.add('spin');}try{checkNotice(false);}catch(e){}try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});}catch(e){}toast('Uppdaterat',null,1800);break;}
     case 'notice-close':if(notice)lsSet(NOTICE_KEY,notice.id);notice=null;render();break;
-    case 'welcome-close':welcomeDone();render();break;
-    case 'welcome-help':welcomeDone();ui.settingsPage='hjalp';ui.keepPage=true;setTab('installningar');setTimeout(()=>{const f=document.querySelector('.help details');if(f)f.open=true;},30);break;
+    case 'welcome-close':welcomeDone();closeIntro();render();break;
+    case 'intro-next':introStep(1);break;
+    case 'intro-prev':introStep(-1);break;
+    case 'intro-go':ui.intro=+b.dataset.i;introRender();break;
+    case 'intro-open':openIntro(0);break;
     case 'quick':quickAdd(id);break;
     case 'more':openSheet({tid:id});break;
     case 'edit':openSheet({id});break;
@@ -1597,10 +1697,11 @@ document.addEventListener('change',ev=>{
   }
   save();
 });
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sh)closeSheet();});
+document.addEventListener('keydown',ev=>{if(introEl){if(ev.key==='Escape'){welcomeDone();closeIntro();render();}else if(ev.key==='ArrowRight')introStep(1);else if(ev.key==='ArrowLeft')introStep(-1);return;}if(ev.key==='Escape'&&sh)closeSheet();});
 window.addEventListener('hashchange',()=>{try{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==ui.tab){ui.tab=h;render();}}catch(e){}});
 
 applyTheme();applyName();S=load();save();render();checkNotice(true);
+if(!welcomeSeen()&&!S.entries.length)openIntro(0);
 let curDay=dkey(new Date());
 function dayCheck(fromVisible){
   const k=dkey(new Date());
