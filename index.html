@@ -78,6 +78,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .tile-main{display:grid;width:100%;padding:14px 16px;align-content:start;border-radius:16px}
 .ib,.tile .ico{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 18%,var(--surface));color:color-mix(in srgb,var(--tc) 70%,var(--gmix));flex:none}
 .ib svg,.ico svg{width:18px;height:18px}
+.ib.md{width:28px;height:28px}.ib.md svg{width:16px;height:16px}
+.ib.sm{width:22px;height:22px}.ib.sm svg{width:13px;height:13px}.ib.sm .em{font-size:12px}.ib.md .em{font-size:15px}
+.legend .ib,.hb .n .ib{display:inline-grid;vertical-align:middle;margin-right:6px}
 .gl{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .em{font-size:17px;line-height:1}
 .thead{display:flex;align-items:center;gap:10px;padding-right:44px}
@@ -229,8 +232,9 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;background:var(--tc)}
+.legend .ib{gap:0}
 .hb{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:8px 10px;align-items:center}
-.hb .n{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.hb .n{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
 .hb .tr{height:14px;background:var(--cell0);border-radius:0 4px 4px 0}
 .hb .tr b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--tc)}
 .hb .c{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -530,6 +534,8 @@ const ICONS={
 };
 const ICONNAME={dumbbell:'Hantel',flame:'Låga',paw:'Tass',snow:'Snöflinga',mountain:'Berg',yoga:'Yoga',run:'Löpning',bike:'Cykel',waves:'Vågor',heart:'Hjärta',moon:'Måne',sun:'Sol',book:'Bok',drop:'Droppe',cup:'Kopp',star:'Stjärna',cake:'Bakelse',candy:'Godis',glass:'Glas'};
 const EMO={'🏋️':'dumbbell','🏋':'dumbbell','🧖':'flame','🐕':'paw','❄️':'snow','❄':'snow','🥾':'mountain','🧘':'yoga','⭐':'star'};
+const tIco=(t,sz)=>`<span class="ib${sz?' '+sz:''}" data-c="${t.c}" style="--tc:var(--c${t.c})" aria-hidden="true">${iconHTML(t.ico)}</span>`;
+const ALLICO='<span class="ib md" style="--tc:var(--ink2)" aria-hidden="true"><svg class="gl" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span>';
 const iconHTML=k=>ICONS[k]?`<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`:`<span class="em">${esc(k)}</span>`;
 const normIco=v=>{v=String(v||'star');return ICONS[v]?v:(EMO[v]||Array.from(v).slice(0,2).join('')||'star');};
 const DEFMAX={t1:1,t2:1,t3:2,t4:1,t5:1,t6:1,t7:1};
@@ -730,7 +736,7 @@ function calView(){
   let html=`<div class="navr"><button data-act="calnav" data-d="-1" aria-label="Föregående månad">‹</button><div class="lbl">${cap(MON[first.getMonth()])} ${first.getFullYear()}</div><button data-act="calnav" data-d="1" aria-label="Nästa månad" ${ui.calOff>=0?'disabled':''}>›</button></div>
     <p class="note">${daysWith} ${daysWith===1?'dag':'dagar'} med registrering denna månad</p>
     <div class="cal">${cells}</div>`;
-  if(ui.logFilter==='all')html+=`<div class="legend" style="justify-content:center">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})"><i></i>${esc(t.name)}</span>`).join('')}</div>`;
+  if(ui.logFilter==='all')html+=`<div class="legend" style="justify-content:center">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})">${tIco(t,'sm')}${esc(t.name)}</span>`).join('')}</div>`;
   // Dagspanel
   if(ui.calDay&&byDay!==null&&ui.calDay>=dkey(first)&&ui.calDay<dkey(next)){
     const [y,m,d]=ui.calDay.split('-').map(Number),dt=new Date(y,m-1,d);
@@ -771,7 +777,7 @@ function barsHTML(id,B,opt){
     return `<button class="col" data-act="col" data-chart="${id}" data-i="${i}" aria-label="${esc(b.full)}: ${b.total}" style="height:${H+16}px"><span class="val">${opt.vals&&b.total?b.total:''}</span><span class="stack" style="height:${h}px">${segs}</span></button>`;
   }).join('');
   const labs=B.map(b=>`<span class="${b.cur?'cur':''}">${esc(b.label)}</span>`).join('');
-  const legend=(ui.filter==='all'&&opt.legend!==false)?`<div class="legend">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})"><i></i>${esc(t.name)}</span>`).join('')}</div>`:'';
+  const legend=(ui.filter==='all'&&opt.legend!==false)?`<div class="legend">${S.trackers.map(t=>`<span style="--tc:var(--c${t.c})">${tIco(t,'sm')}${esc(t.name)}</span>`).join('')}</div>`:'';
   return `<div data-chartroot="${id}"><div class="plot" style="height:${H+17}px;--gh:${H/2}px">${cols}</div><div class="labs">${labs}</div>${legend}<div class="info hint" aria-live="polite">Tryck på en stapel för detaljer.</div></div>`;
 }
 function infoText(b){
@@ -781,7 +787,7 @@ function infoText(b){
 function breakdownHTML(inR){
   let rows;
   if(ui.filter==='all'){
-    rows=S.trackers.map(t=>({n:t.name,c:inR.filter(e=>e.t===t.id).length,col:t.c})).filter(r=>r.c);
+    rows=S.trackers.map(t=>({n:t.name,c:inR.filter(e=>e.t===t.id).length,col:t.c,t})).filter(r=>r.c);
   }else{
     const t=trk(ui.filter),m={};
     inR.forEach(e=>{const k=e.type||'Ingen typ';m[k]=(m[k]||0)+1;});
@@ -791,7 +797,7 @@ function breakdownHTML(inR){
   if(!rows.length)return'';
   rows.sort((a,b)=>b.c-a.c);
   const max=rows[0].c,tot=rows.reduce((s,r)=>s+r.c,0);
-  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hb">${rows.map(r=>`<span class="n">${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
+  return `<div class="card"><h3>${ui.filter==='all'?'Fördelning mellan räknare':'Fördelning per typ'}</h3><div class="sub">Antal och andel av perioden</div><div class="hb">${rows.map(r=>`<span class="n">${r.t?tIco(r.t,'sm'):''}${esc(r.n)}</span><span class="tr"><b style="width:${Math.max(2,Math.round(r.c/max*100))}%;--tc:var(--c${r.col})"></b></span><span class="c">${r.c} · ${Math.round(r.c/tot*100)} %</span>`).join('')}</div></div>`;
 }
 function heatHTML(r,list){
   const y=r.start.getFullYear(),jan1=new Date(y,0,1),ord0=dayOrd(monday(jan1)),days={};
@@ -838,7 +844,7 @@ function tapeHTML(allEnts){
   };
   const items=[item('all','Alla räknare',allEnts,null),...S.trackers.map(t=>item(t.id,t.name,allEnts.filter(e=>e.t===t.id),t))];
   const stat=it=>`<span class="ps"><svg class="spk" viewBox="0 0 56 18" aria-hidden="true"><polyline points="${it.pts}" fill="none" stroke="${it.col}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="tv mono">${it.cur}</span><span class="tc mono ${sem(it.d,it.lim)}">${arrow(it.d)} ${it.d>0?'+':it.d<0?'−':''}${Math.abs(it.d)}</span></span>`;
-  const dot=it=>`<i class="pd" style="background:${it.col}"></i>`;
+  const dot=it=>it.tr?tIco(it.tr,'md'):ALLICO;
   const sel=items.find(i=>i.id===ui.filter)||items[0];
   let h=`<div class="pick"><div class="pcap">Visar statistik för</div><button class="pbtn" data-act="pickopen" aria-haspopup="listbox" aria-expanded="${!!ui.pickOpen}">${dot(sel)}<span class="pn">${esc(sel.name)}</span><span class="pch">${ui.pickOpen?'▴':'▾'}</span></button>`;
   if(ui.pickOpen){
@@ -977,7 +983,7 @@ function overviewHTML(kind,off,r,allEnts,inR,now){
     }else stat=kind==='all'?'Inget periodmål':'Inget mål satt';
     const d=pn===null?null:n-pn;
     const sp=sparkBars(B.map(b=>b.counts[t.id]||0),col);
-    rows.push(`<button class="orow" data-act="filter" data-id="${t.id}" aria-label="${esc(t.name)}: ${n} registreringar. Öppna detaljer"><div class="oh"><i class="pd" style="background:${col}"></i><span class="on">${esc(t.name)}${lim?' <em>gräns</em>':''}</span><span class="ov mono">${n}</span><span class="och">›</span></div><div class="ob">${sp}<div class="oi"><div class="os ${cls}">${esc(stat)}</div>${d===null?'':`<div class="od mono ${sem(d,lim)}">${arrow(d)} ${sgn(d)} mot ${esc(r.prev)}</div>`}</div></div>${frac!==null?`<div class="opb"><b style="width:${Math.round(frac*100)}%;background:${lim&&n>gt?'var(--danger)':col}"></b></div>`:''}</button>`);
+    rows.push(`<button class="orow" data-act="filter" data-id="${t.id}" aria-label="${esc(t.name)}: ${n} registreringar. Öppna detaljer"><div class="oh">${tIco(t)}<span class="on">${esc(t.name)}${lim?' <em>gräns</em>':''}</span><span class="ov mono">${n}</span><span class="och">›</span></div><div class="ob">${sp}<div class="oi"><div class="os ${cls}">${esc(stat)}</div>${d===null?'':`<div class="od mono ${sem(d,lim)}">${arrow(d)} ${sgn(d)} mot ${esc(r.prev)}</div>`}</div></div>${frac!==null?`<div class="opb"><b style="width:${Math.round(frac*100)}%;background:${lim&&n>gt?'var(--danger)':col}"></b></div>`:''}</button>`);
   });
   const nTot=inR.length,pTot=pr?allEnts.filter(e=>e.ts>=+pr.start&&e.ts<pe).length:null;
   const act=new Set(inR.map(e=>dkey(new Date(e.ts)))).size;
